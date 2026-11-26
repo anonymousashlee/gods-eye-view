@@ -16,6 +16,7 @@ const SOURCE_KIND_LABELS = Object.freeze({
   configured: msg('CONFIGURED'),
   seed: msg('SEED'),
   image: msg('IMAGE'),
+  'sutra-approved-demo-test': msg('APPROVED TEST FEED'),
   unknown: msg('UNKNOWN'),
 });
 
@@ -193,6 +194,15 @@ export function isCctvLiveFrameFallback(activeCamera) {
   return (
     activeCamera?.isVideo === false &&
     String(activeCamera.sourceKind || '').toLowerCase() === 'live'
+  );
+}
+
+/** A demo/test feed explicitly approved for UI verification, not live CCTV. */
+export function isCctvApprovedDemoTestCamera(activeCamera) {
+  const kind = String(activeCamera?.sourceKind || '').toLowerCase();
+  return (
+    kind === 'sutra-approved-demo-test' ||
+    (kind.includes('approved') && kind.includes('demo') && kind.includes('test'))
   );
 }
 

@@ -2,6 +2,7 @@ import { getLocale, keepCodesWithValues, msg, t, tn } from '../i18n/index.js';
 import {
   cctvSourceLabelText,
   cctvSourceMessageText,
+  isCctvApprovedDemoTestCamera,
   isCctvLiveFrameFallback,
 } from './cctvFrames.js';
 
@@ -111,11 +112,16 @@ function metaText(state, enabled, activeCamera, catalogCount) {
   // The layer keeps its active camera while off: a disabled panel must not
   // describe a feed it no longer shows.
   if (enabled && activeCamera) {
+    const approvedDemoTest = isCctvApprovedDemoTestCamera(activeCamera);
     const provider = cctvSourceLabelText(
-      activeCamera.sourceLabel || activeCamera.provider || 'Configured Source',
+      approvedDemoTest
+        ? t('APPROVED TEST FEED')
+        : activeCamera.sourceLabel || activeCamera.provider || 'Configured Source',
     );
     const statusMsg =
-      activeCamera.sourceMessage && !isCctvLiveFrameFallback(activeCamera)
+      activeCamera.sourceMessage &&
+      !approvedDemoTest &&
+      !isCctvLiveFrameFallback(activeCamera)
         ? ` · ${cctvSourceMessageText(activeCamera.sourceMessage)}`
         : '';
     // A partner-supplied feed inside a pack names its owner here.

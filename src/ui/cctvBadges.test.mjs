@@ -30,6 +30,40 @@ test('source and frame states retain their distinct meanings, including retained
   expect('LIVE · OK', 'ready', IDLE, { feedType: 'live', sourceStatus: 'ok' });
 });
 
+test('approved demo/test feeds keep their explicit provenance badge', () => {
+  const camera = {
+    feedType: 'mp4',
+    sourceKind: 'sutra-approved-demo-test',
+    sourceStatus: 'ok',
+  };
+  assert.deepEqual(presentCctvSourceBadge(camera, true, IDLE), {
+    label: 'APPROVED TEST FEED · OK',
+    state: 'ready',
+  });
+});
+
+test('panel metadata does not call an approved test feed an upstream failure', () => {
+  const activeCamera = {
+    id: 'sutra-sentinel-16',
+    city: 'Gandhinagar',
+    headingDeg: 0,
+    fovDeg: 44,
+    rangeM: 145,
+    feedType: 'mp4',
+    sourceKind: 'sutra-approved-demo-test',
+    sourceStatus: 'ok',
+    sourceLabel: 'SUTRA',
+    sourceMessage: 'Upstream unavailable',
+    calBadge: 'curated',
+  };
+  const { meta } = presentCctvPanel(
+    { enabled: true, activeCameraId: activeCamera.id, activeCamera },
+    true,
+  );
+  assert.match(meta, /APPROVED TEST FEED/);
+  assert.doesNotMatch(meta, /Upstream unavailable/i);
+});
+
 test('calibration labels follow supplied provenance and dirty/save/reset transitions without writes to the camera', () => {
   const cases = [
     ['raw-prior', false, 'CAL · RAW PRIOR'],

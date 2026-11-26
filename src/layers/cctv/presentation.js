@@ -26,8 +26,32 @@ const SOURCE_KIND_LABELS = Object.freeze({
   configured: msg('CONFIGURED'),
   seed: msg('SEED'),
   image: msg('IMAGE'),
+  'sutra-approved-demo-test': msg('APPROVED TEST FEED'),
   unknown: msg('UNKNOWN'),
 });
+
+export const APPROVED_TEST_SOURCE_KIND = 'sutra-approved-demo-test';
+
+/** True for a configured feed explicitly cleared for demo/test UI verification. */
+export function isApprovedDemoTestSourceKind(kind) {
+  return String(kind || '').toLowerCase() === APPROVED_TEST_SOURCE_KIND;
+}
+
+/**
+ * Resolve the source kind shown to the user. Configured provenance wins over
+ * transient health: an approved demo/test feed must never be relabeled as a
+ * synthetic or live source just because a frame fallback updated health.
+ */
+export function cctvSourceKindFor(camera, health) {
+  const configured = String(camera?.sourceKind || '').toLowerCase();
+  if (isApprovedDemoTestSourceKind(configured)) return APPROVED_TEST_SOURCE_KIND;
+  if (configured.startsWith('quebec-')) return configured;
+  return (
+    health?.sourceKind ||
+    configured ||
+    (camera?.feedConfigured ? 'configured' : 'seed')
+  );
+}
 
 /** CAL badge id ('raw-prior') as the summary shows it; unknown ids stay codes. */
 export function summaryCalLabel(badge) {
@@ -130,7 +154,7 @@ export function createPresentation({
       t('CAL {value}', { value: summaryCalLabel(calBadge) }),
       t('SRC {value}', {
         value: summarySourceLabel(
-          health?.sourceKind || active.camera.feedType || 'image',
+          cctvSourceKindFor(active.camera, health),
         ),
       }),
       t('{value} CONTEXT', { value: summaryViewBandLabel(viewBand) }),
@@ -159,6 +183,8 @@ export function createPresentation({
       activeId || parts.selection.getActiveRecord()?.camera.id || null;
     const camera = record.camera;
     const health = layerState._healthById.get(camera.id) || null;
+    const sourceKind = cctvSourceKindFor(camera, health);
+    const approvedDemoTest = isApprovedDemoTestSourceKind(sourceKind);
     const isActive = camera.id === resolvedActiveId;
     const defaultRefreshMs = isActive
       ? ACTIVE_FRAME_REFRESH_MS
@@ -201,6 +227,9 @@ export function createPresentation({
       active: isActive,
       feedType: camera.feedType,
       sourceUrl: camera.sourceUrl || '',
+      // Approved demo/test provenance travels with the camera so the panel can
+      // state the feed is not live/authorized without guessing from health.
+      license: camera.license || '',
       browserMediaUrl: camera.browserMediaUrl || '',
       accuracyM: Number.isFinite(camera.accuracyM) ? camera.accuracyM : null,
       positionSource: camera.positionSource || '',
@@ -209,14 +238,14 @@ export function createPresentation({
         isVideo && camera.hasSnapshot
           ? parts.frames.frameUrlFor(camera, refreshMs, { snapshotOnly: true })
           : '',
-      sourceKind: camera.sourceKind?.startsWith('quebec-')
-        ? camera.sourceKind
-        : health?.sourceKind ||
-          camera.sourceKind ||
-          (camera.feedConfigured ? 'configured' : 'seed'),
+      sourceKind,
       sourceStatus: health?.status || 'unknown',
-      sourceMessage: health?.message || '',
-      sourceLabel: health?.label || camera.provider || '',
+      // Approved demo/test feeds are honest about their provenance; a stale
+      // upstream failure from a frame fallback must not contradict it.
+      sourceMessage: approvedDemoTest ? '' : health?.message || '',
+      sourceLabel: approvedDemoTest
+        ? t('APPROVED TEST FEED')
+        : health?.label || camera.provider || '',
       credit: camera.credit || '',
       calibration: {
         ...parts.calibration.normalizeCalibration(camera.calibration),
