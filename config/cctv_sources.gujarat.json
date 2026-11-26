@@ -1,0 +1,255 @@
+[
+  {
+    "id": "gujarat-chimanbhai-bridge",
+    "name": "Chimanbhai Bridge",
+    "lat": 23.0301,
+    "lon": 72.51,
+    "district": "Ahmedabad",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-janpath",
+    "name": "Janpath",
+    "lat": 23.0225,
+    "lon": 72.5714,
+    "district": "Ahmedabad",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-ongc",
+    "name": "Ongc",
+    "lat": 23.0469,
+    "lon": 72.5316,
+    "district": "Ahmedabad",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-paldi",
+    "name": "Paldi",
+    "lat": 23.0106,
+    "lon": 72.562,
+    "district": "Ahmedabad",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-visat",
+    "name": "Our Online God",
+    "lat": 23.08,
+    "lon": 72.575,
+    "district": "Ahmedabad",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "mp4",
+    "url": "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4",
+    "sourceKind": "gujarat-landmark",
+    "license": "Demo sample stream for projection pipeline testing"
+  },
+  {
+    "id": "gujarat-cn-vidhyalaya",
+    "name": "Cn Vidhyalaya",
+    "lat": 23.035,
+    "lon": 72.55,
+    "district": "Ahmedabad",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-delight",
+    "name": "Delight",
+    "lat": 23.028,
+    "lon": 72.54,
+    "district": "Ahmedabad",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-suvidha",
+    "name": "Suvidha",
+    "lat": 23.045,
+    "lon": 72.525,
+    "district": "Ahmedabad",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-timbavadi",
+    "name": "Timbavadi",
+    "lat": 21.522,
+    "lon": 70.4579,
+    "district": "Junagadh",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-majevadi",
+    "name": "Majevadi",
+    "lat": 21.53,
+    "lon": 70.465,
+    "district": "Junagadh",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-bypass-circle",
+    "name": "Bypass Circle",
+    "lat": 21.515,
+    "lon": 70.44,
+    "district": "Junagadh",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-char-chowk",
+    "name": "Char Chowk",
+    "lat": 21.521,
+    "lon": 70.452,
+    "district": "Junagadh",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-dolatpara",
+    "name": "Dolatpara",
+    "lat": 21.49,
+    "lon": 70.47,
+    "district": "Junagadh",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-adalaj",
+    "name": "Adalaj",
+    "lat": 23.165,
+    "lon": 72.58,
+    "district": "Gandhinagar",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-dehgam",
+    "name": "Dehgam",
+    "lat": 23.169,
+    "lon": 72.82,
+    "district": "Gandhinagar",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-dhanori",
+    "name": "Dhanori",
+    "lat": 23.2,
+    "lon": 72.9,
+    "district": "Gandhinagar",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-khaparia",
+    "name": "Khaparia",
+    "lat": 20.82,
+    "lon": 72.98,
+    "district": "Navsari",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-gandevi",
+    "name": "Gandevi",
+    "lat": 20.818,
+    "lon": 72.993,
+    "district": "Navsari",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-bilimora",
+    "name": "Bilimora",
+    "lat": 20.77,
+    "lon": 72.96,
+    "district": "Navsari",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-mohanpura",
+    "name": "Mohanpura",
+    "lat": 22.47,
+    "lon": 71.18,
+    "district": "Rajkot",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-dethali",
+    "name": "Dethali",
+    "lat": 23.85,
+    "lon": 72.12,
+    "district": "Patan",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-mervada",
+    "name": "Mervada",
+    "lat": 24.17,
+    "lon": 72.43,
+    "district": "Banaskantha",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-kheram",
+    "name": "Kheram",
+    "lat": 22.9,
+    "lon": 73.05,
+    "district": "Kheda",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-tankal",
+    "name": "Tankal",
+    "lat": 22.65,
+    "lon": 72.95,
+    "district": "Kheda",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "gujarat-somnath-temple",
+    "name": "Somnath Temple",
+    "lat": 20.888,
+    "lon": 70.401,
+    "district": "Gir Somnath",
+    "cityId": "gujarat",
+    "provider": "Gujarat CCTV",
+    "feedType": "image"
+  }
+]

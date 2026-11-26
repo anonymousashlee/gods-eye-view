@@ -52,8 +52,27 @@ const BLOOM_UNIFORMS = [
 ];
 
 /**
- * An unsharp mask over the 3x3 neighbourhood: the centre plus the
- * difference from its box blur, times `amount`.
+ * The clarity stack, run as the sharpen stage: one pass that does five
+ * things to the frame in order, every one of them scaled by `amount`
+ * (0.1 at intensity 0, 2.1 at 100, so the low end is a near-identity).
+ *
+ *   1. Edge-aware denoise — a bilateral-ish 3x3 that flattens sensor grain
+ *      over uniform ground and leaves the luminance jump at an edge alone.
+ *   2. Dark-channel dehaze — a haze veil lifts the darkest pixel in the
+ *      window; where the dark channel is high the veil is subtracted back
+ *      out, which is what puts contrast back into a washed-out road.
+ *   3. Local contrast — CLAHE's idea without the histogram: a gain on the
+ *      deviation from the local mean, given only where the neighbourhood is
+ *      flat and clipped so it cannot run away on noise.
+ *   4. Tone mapping — an S about mid-grey plus a lift beneath it, so the
+ *      curve's shadow crush is given back and the top rolls off instead of
+ *      pinning.
+ *   5. Multi-mode sharpen — unsharp against an orientation-weighted blend
+ *      of the cross, diagonal and box kernels: lane markings answer to the
+ *      cross, cast shadows to the diagonal, isotropic texture to the box.
+ *
+ * One 3x3 gather feeds all five — nine taps, the count the plain unsharp
+ * mask already spent — so the stack costs the pass it replaces.
  */
 export const SHARPEN_SHADER = /* glsl */ `
   uniform sampler2D colorTexture;
@@ -61,23 +80,113 @@ export const SHARPEN_SHADER = /* glsl */ `
   uniform float amount;
   in vec2 v_textureCoordinates;
 
+  float luma(vec3 c) {
+    return dot(c, vec3(0.2126, 0.7152, 0.0722));
+  }
+
   void main() {
     vec2 uv = v_textureCoordinates;
     vec2 texel = 1.0 / colorTextureDimensions;
-    vec4 center = texture(colorTexture, uv);
-    vec4 blur = (
-      texture(colorTexture, uv + vec2(-texel.x, -texel.y)) +
-      texture(colorTexture, uv + vec2( 0.0,     -texel.y)) +
-      texture(colorTexture, uv + vec2( texel.x, -texel.y)) +
-      texture(colorTexture, uv + vec2(-texel.x,  0.0))     +
-      center +
-      texture(colorTexture, uv + vec2( texel.x,  0.0))     +
-      texture(colorTexture, uv + vec2(-texel.x,  texel.y)) +
-      texture(colorTexture, uv + vec2( 0.0,      texel.y)) +
-      texture(colorTexture, uv + vec2( texel.x,  texel.y))
-    ) / 9.0;
-    vec4 sharpened = center + (center - blur) * amount;
-    out_FragColor = vec4(clamp(sharpened.rgb, 0.0, 1.0), center.a);
+    vec4 source = texture(colorTexture, uv);
+    vec3 centre = source.rgb;
+    float centreLuma = luma(centre);
+
+    vec2 offset[9] = vec2[9](
+      vec2(-1.0, -1.0), vec2(0.0, -1.0), vec2(1.0, -1.0),
+      vec2(-1.0,  0.0), vec2(0.0,  0.0), vec2(1.0,  0.0),
+      vec2(-1.0,  1.0), vec2(0.0,  1.0), vec2(1.0,  1.0)
+    );
+    vec3 tap[9];
+    vec3 sum = vec3(0.0);
+    vec3 sumSq = vec3(0.0);
+    vec3 dark = vec3(1.0);
+    vec3 bilateral = vec3(0.0);
+    float bilateralWeight = 0.0;
+    float lumaSum = 0.0;
+    float lumaSumSq = 0.0;
+
+    for (int i = 0; i < 9; i++) {
+      vec3 near = texture(colorTexture, uv + offset[i] * texel).rgb;
+      tap[i] = near;
+      sum += near;
+      sumSq += near * near;
+      dark = min(dark, near);
+      float l = luma(near);
+      lumaSum += l;
+      lumaSumSq += l * l;
+      // Bilateral weight: near taps count for more, taps unlike the
+      // centre count for less, so a smooth patch averages and an edge does
+      // not bleed across itself.
+      float spatial = exp(-dot(offset[i], offset[i]) * 0.25);
+      float delta = l - centreLuma;
+      float range = exp(-delta * delta * 40.0);
+      bilateral += near * (spatial * range);
+      bilateralWeight += spatial * range;
+    }
+
+    vec3 mean = sum / 9.0;
+    vec3 spread = max(sumSq / 9.0 - mean * mean, vec3(0.0));
+    float localLuma = lumaSum / 9.0;
+    float localVariance = max(lumaSumSq / 9.0 - localLuma * localLuma, 0.0);
+    float localStd = sqrt(localVariance);
+    vec3 smoothed = bilateral / max(bilateralWeight, 0.0001);
+    vec3 clear = centre;
+
+    // 1. Denoise: strength climbs with amount and stops well short of a
+    //    plain box blur, which would take 1-pixel targets with the grain.
+    clear = mix(clear, smoothed, clamp(amount * 0.28, 0.0, 0.55));
+
+    // 2. Dehaze: the dark channel is only a veil where the window holds no
+    //    dark pixel at all — a shadow or a dark vehicle reads low and is
+    //    left alone; smog, thin cirrus and haze read high and come out.
+    float darkChannel = min(dark.r, min(dark.g, dark.b));
+    float veil = smoothstep(0.35, 0.85, darkChannel);
+    float dehaze = veil * clamp(amount * 0.5, 0.0, 0.9);
+    if (dehaze > 0.001) {
+      float transmission = clamp(1.0 - 0.65 * darkChannel, 0.3, 1.0);
+      vec3 recovered = (clear - vec3(1.0)) / transmission + vec3(1.0);
+      clear = mix(clear, clamp(recovered, 0.0, 1.0), dehaze);
+    }
+
+    // 3. Local contrast: the CLAHE clip, as a ceiling on the gain rather
+    //    than on a histogram — flat ground gets the boost, real edges have
+    //    a local std of their own and get almost none.
+    float flatness = 1.0 - smoothstep(0.015, 0.16, localStd);
+    float gain = 1.0 + flatness * clamp(amount, 0.0, 2.0) * 0.55;
+    clear = clamp(mean + (clear - mean) * gain, 0.0, 1.0);
+
+    // 4. Tone: the S-curve is the compression, the lift under it is what
+    //    keeps the curve from costing the shadows it darkens.
+    float tone = clamp(amount, 0.0, 1.0);
+    clear = mix(clear, smoothstep(vec3(0.0), vec3(1.0), clear), tone * 0.22);
+    vec3 headroom = vec3(1.0) - clear;
+    clear += vec3(0.025) * tone * headroom * headroom;
+
+    // 5. Sharpen: which kernel the structure agrees with decides the blend,
+    //    and only structure gets detail — on flat ground the residual is
+    //    grain, and adding it back would undo the denoise above.
+    vec3 n = tap[1];
+    vec3 s = tap[7];
+    vec3 e = tap[5];
+    vec3 w = tap[3];
+    vec3 ne = tap[2];
+    vec3 nw = tap[0];
+    vec3 se = tap[8];
+    vec3 sw = tap[6];
+    vec3 crossBlur = (n + s + e + w) * 0.25;
+    vec3 diagonalBlur = (ne + nw + se + sw) * 0.25;
+    vec3 boxBlur = (sum - centre) * 0.125;
+    float axis = abs(luma(e) - luma(w)) + abs(luma(n) - luma(s));
+    float diagonal = abs(luma(ne) - luma(sw)) + abs(luma(nw) - luma(se));
+    float orientation = axis + diagonal + 0.0001;
+    vec3 detail =
+      ((centre - crossBlur) * axis + (centre - diagonalBlur) * diagonal) /
+        orientation * 0.65 +
+      (centre - boxBlur) * 0.35;
+    float structure = smoothstep(0.008, 0.09, localStd);
+    clear += detail * amount * 0.85 * structure;
+
+    out_FragColor = vec4(clamp(clear, 0.0, 1.0), source.a);
   }
 `;
 

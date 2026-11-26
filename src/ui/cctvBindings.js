@@ -127,6 +127,25 @@ export function _initCctvPanel() {
     this.actions.setParams({ showProjection: !current }, { origin: 'user' });
   });
 
+  this.listen(this._cctvClarityBtn, 'click', () => {
+    const currentlyOn =
+      globalThis.localStorage?.getItem('gev-cctv-clarity') !== '0';
+    const next = !currentlyOn;
+    try {
+      globalThis.localStorage?.setItem('gev-cctv-clarity', next ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
+    // Recreate the live video surface so the new mode takes effect.
+    try {
+      this._cctvVideoSurface?.stop();
+    } catch {
+      /* ignore */
+    }
+    this._cctvVideoSurface = null;
+    this._renderCctvState(this._cctvState);
+  });
+
   this.listen(this._cctvAdjustBtn, 'click', () => {
     const current = !!this._cctvState?.calibrationMode;
     this.actions.setParams({ calibrationMode: !current }, { origin: 'user' });

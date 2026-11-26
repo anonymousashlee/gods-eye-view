@@ -4434,5 +4434,17 @@
   "1–3 days": "1–3 Tage",
   "Older or unknown": "Älter oder unbekannt",
   "Colour shows the age of each area.": "Die Farbe zeigt das Alter jeder Fläche.",
-  "Age counts from WFIGS mapping time, else the record's last edit. Perimeters simplified to ~100 m.": "Alter ab der Kartierung durch WFIGS, sonst ab der letzten Änderung des Datensatzes. Brandgrenzen auf ca. 100 m vereinfacht."
+  "Age counts from WFIGS mapping time, else the record's last edit. Perimeters simplified to ~100 m.": "Alter ab der Kartierung durch WFIGS, sonst ab der letzten Änderung des Datensatzes. Brandgrenzen auf ca. 100 m vereinfacht.",
+  "Location only": "Location only",
+  "CLARITY + DETECT": "CLARITY + DETECT",
+  "Tip: for live feeds enable GPU video super resolution (NVIDIA RTX VSR / AMD FSR) in your graphics panel. For still frames: \"Denoise, remove video compression artifacts, sharpen edges, balance contrast, and restore natural lighting while preserving original details.\"": "Tip: for live feeds enable GPU video super resolution (NVIDIA RTX VSR / AMD FSR) in your graphics panel. For still frames: \"Denoise, remove video compression artifacts, sharpen edges, balance contrast, and restore natural lighting while preserving original details.\"",
+  "GOD'S EYE / LIVE CCTV": "GOD'S EYE / LIVE CCTV",
+  "{live} / {total} LIVE": "{live} / {total} LIVE",
+  "AUTHORIZED PUBLIC CAMERA FEEDS": "AUTHORIZED PUBLIC CAMERA FEEDS",
+  "Loading camera feeds…": "Loading camera feeds…",
+  "Could not load camera sources.": "Could not load camera sources.",
+  "No camera feeds available.": "No camera feeds available.",
+  "CAMERA WALL": "CAMERA WALL",
+  "FRAME · NO IMAGE": "FRAME · NO IMAGE",
+  "OFFLINE": "OFFLINE"
 }

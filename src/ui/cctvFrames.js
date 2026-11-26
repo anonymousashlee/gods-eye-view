@@ -12,6 +12,7 @@ const SOURCE_KIND_LABELS = Object.freeze({
   fallback: msg('FALLBACK'),
   upstream: msg('UPSTREAM'),
   synthetic: msg('SYNTHETIC'),
+  location: msg('LOCATION'),
   configured: msg('CONFIGURED'),
   seed: msg('SEED'),
   image: msg('IMAGE'),
@@ -36,6 +37,7 @@ const SOURCE_MESSAGES = Object.freeze({
   'Fallback Street View frame': msg('Fallback Street View frame'),
   'Upstream unavailable': msg('Upstream unavailable'),
   'No source configured': msg('No source configured'),
+  'Location only': msg('Location only'),
 });
 
 const SOURCE_LABELS = Object.freeze({
@@ -198,6 +200,10 @@ export function isCctvLiveFrameFallback(activeCamera) {
 export function presentCctvSourceBadge(activeCamera, enabled, frame) {
   if (!enabled || !activeCamera)
     return { label: t('SOURCE · UNKNOWN'), state: 'idle' };
+  const noRealImage =
+    activeCamera.sourceKind === 'synthetic' ||
+    activeCamera.sourceKind === 'location';
+  if (noRealImage) return { label: t('FRAME · NO IMAGE'), state: 'empty' };
   if (frame.loading && !frame.hasFrame)
     return { label: t('FRAME · LOADING'), state: 'loading' };
   if (frame.error && !frame.hasFrame)

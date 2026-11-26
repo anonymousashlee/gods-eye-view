@@ -24,6 +24,9 @@ import {
   loadTallinnSourcesFromCatalog,
   loadTarkteeSourcesFromDatex,
   loadWarendorfSourcesFromCatalog,
+  loadGujaratSourcesFromCatalog,
+  loadSutraSourcesFromCatalog,
+  loadIndiaSourcesFromCatalog,
   loadNswSourcesFromOpenData,
   loadCalgarySourcesFromOpenData,
   loadCataloniaSourcesFromOpenData,
@@ -107,6 +110,21 @@ const LIVE_PACKS = [
     name: 'warendorf',
     enabled: () => envEnabled('CCTV_WARENDORF_ENABLED'),
     load: loadWarendorfSourcesFromCatalog,
+  },
+  {
+    name: 'gujarat',
+    enabled: () => envEnabled('CCTV_GUJARAT_ENABLED'),
+    load: loadGujaratSourcesFromCatalog,
+  },
+  {
+    name: 'sutra',
+    enabled: () => envEnabled('CCTV_SUTRA_ENABLED'),
+    load: loadSutraSourcesFromCatalog,
+  },
+  {
+    name: 'india',
+    enabled: () => envEnabled('CCTV_INDIA_ENABLED'),
+    load: loadIndiaSourcesFromCatalog,
   },
   {
     name: 'nsw',

@@ -6,6 +6,7 @@ import {
 } from './cctvFrames.js';
 
 import { createCctvVideoSurface } from './cctvVideo.js';
+import { processCanvas, BackgroundSubtractor } from '../cv/clarityPipeline.js';
 import { presentCctvCalibration } from './cctvCalibration.js';
 import { roundHeadingDegrees } from '../data/headingDegrees.js';
 import {
@@ -318,18 +319,37 @@ export function _renderCctvState(state) {
     }
     this._cctvVideoCameraId = activeId;
     if (visible && !this._cctvVideoSurface) {
-      this._cctvVideoSurface = createCctvVideoSurface(this._cctvVideo, () =>
-        this.cctv.getActiveVideoElement?.(),
+      const clarityOn =
+        globalThis.localStorage?.getItem('gev-cctv-clarity') !== '0';
+      const bgSubtractor = clarityOn ? new BackgroundSubtractor() : null;
+      this._cctvBgSubtractor = bgSubtractor;
+      this._cctvVideoSurface = createCctvVideoSurface(
+        this._cctvVideo,
+        () => this.cctv.getActiveVideoElement?.(),
+        clarityOn
+          ? {
+              processFrame: (canvas) =>
+                processCanvas(canvas, undefined, bgSubtractor),
+            }
+          : {},
       );
     }
   }
 
   if (this._cctvFrame) {
-    const nextSrc = liveIntent
-      ? (cardShown || popupShown) && activeCamera.liveSnapshotUrl
-      : enabled && !isQuebecCamera && activeCamera?.frameUrl;
+    // Cameras whose frame is only a synthetic placeholder (no real upstream
+    // image or Street View) must never load the placeholder image; show a
+    // "no image" state instead.
+    const noRealImage =
+      activeCamera?.sourceKind === 'synthetic' ||
+      activeCamera?.sourceKind === 'location';
+    const nextSrc = noRealImage
+      ? null
+      : liveIntent
+        ? (cardShown || popupShown) && activeCamera.liveSnapshotUrl
+        : enabled && !isQuebecCamera && activeCamera?.frameUrl;
     const nextCameraId =
-      enabled && !isQuebecCamera ? activeCamera?.id || '' : '';
+      enabled && !isQuebecCamera && !noRealImage ? activeCamera?.id || '' : '';
     const cameraChanged = this._frame.cameraId !== nextCameraId;
     const frameLoading = this._frame.loading;
     // A same-camera refresh waits for the current image to settle. Replacing

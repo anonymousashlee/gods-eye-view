@@ -30,8 +30,9 @@ const STARTS = new Set(['pointerdown', 'mousedown']);
  * where Command takes Ctrl's place.
  * @param {{platform?: string, userAgentData?: {platform?: string}}} [nav]
  */
-export function isMacPlatform(nav = globalThis.navigator) {
-  const platform = nav?.userAgentData?.platform || nav?.platform || '';
+export function isMacPlatform(nav) {
+  const n = arguments.length === 0 ? globalThis.navigator : nav;
+  const platform = n?.userAgentData?.platform || n?.platform || '';
   return /mac|iphone|ipad|ipod/i.test(String(platform));
 }
 

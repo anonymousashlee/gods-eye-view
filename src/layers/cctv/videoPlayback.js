@@ -72,6 +72,30 @@ export function attachCctvVideo(
   };
   const fail = () => {
     if (disposed) return;
+    // Retry a few times before giving up permanently: transient stalls or
+    // slow agency encoders should not permanently drop the live video.
+    if (retries < 3) {
+      retries++;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (disposed) return;
+        if (feedType !== 'hls') {
+          try {
+            video.src = mediaUrl;
+            video.load();
+          } catch {
+            /* ignore and let the next retry handle it */
+          }
+        } else if (hls) {
+          try {
+            hls.loadSource(mediaUrl);
+          } catch {
+            /* ignore and let the next retry handle it */
+          }
+        }
+      }, 2000);
+      return;
+    }
     dispose();
     onFailure();
   };
@@ -130,7 +154,9 @@ export function attachCctvVideo(
       hls.attachMedia(video);
       hls.loadSource(mediaUrl);
     } catch {
-      fail();
+      if (disposed) return;
+      dispose();
+      onFailure();
     }
   })();
   return { dispose, ready };

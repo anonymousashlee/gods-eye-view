@@ -226,20 +226,35 @@ export function createFrames({ state: layerState, services, parts, source }) {
     const status = String(
       health?.message || health?.status || camera?.feedType || 'NO FEED',
     ).toUpperCase();
+    // Status-aware accent so a failed/offline feed is visually distinct from
+    // a live one instead of reading as an undifferentiated dark rectangle.
+    const offline =
+      /unavailable|offline|failed|degraded|no feed|no upstream/i.test(status);
+    const accent = offline
+      ? 'rgba(255, 120, 120, 0.95)'
+      : 'rgba(170, 242, 255, 0.95)';
+    const border = offline
+      ? 'rgba(255, 120, 120, 0.45)'
+      : 'rgba(0, 220, 255, 0.24)';
 
-    ctx.strokeStyle = 'rgba(0, 220, 255, 0.24)';
+    ctx.strokeStyle = border;
     ctx.lineWidth = 2;
     ctx.strokeRect(18, 18, w - 36, h - 36);
     ctx.strokeRect(36, 36, w - 72, h - 72);
 
-    ctx.fillStyle = 'rgba(170, 242, 255, 0.95)';
+    ctx.fillStyle = accent;
     ctx.font = '600 32px "JetBrains Mono", monospace';
     ctx.fillText(label.slice(0, 42), 46, 74);
     ctx.fillStyle = 'rgba(127, 216, 231, 0.8)';
     ctx.font = '500 24px "JetBrains Mono", monospace';
     ctx.fillText(city.toUpperCase(), 46, 112);
     ctx.font = '500 21px "JetBrains Mono", monospace';
-    ctx.fillText(status.slice(0, 58), 46, h - 42);
+    ctx.fillStyle = accent;
+    ctx.fillText(
+      (offline ? 'CAMERA OFFLINE - ' : '') + status.slice(0, 58),
+      46,
+      h - 42,
+    );
   }
 
   /**

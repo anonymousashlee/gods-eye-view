@@ -36,7 +36,11 @@ async function upstreamRefusal(response, signal) {
     error.details.some((detail) => detail?.reason === 'API_KEY_INVALID')
   )
     return 'API_KEY_REJECTED';
-  if (status === 429 && error?.code === 'insufficient_quota')
+  if (
+    status === 429 &&
+    (error?.code === 'insufficient_quota' ||
+      error?.code === 'credit_balance_exhausted')
+  )
     return 'QUOTA_EXCEEDED';
   return null;
 }

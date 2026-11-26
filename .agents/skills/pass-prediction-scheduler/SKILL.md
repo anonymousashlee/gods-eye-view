@@ -1,0 +1,18 @@
+---
+name: pass-prediction-scheduler
+description: Calculate upcoming AOS/LOS elevation windows for a given ground station lat/lon.
+---
+
+# Pass Prediction Scheduler
+
+Calculate upcoming AOS/LOS elevation windows for a given ground station lat/lon.
+
+## When to use
+
+Use this skill when working on CCTV/video surveillance or satellite/geospatial tasks related to pass prediction scheduler.
+
+## Implementation notes
+
+- Follow existing project conventions (Vite, CesiumJS, Node providers).
+- Add tests under src/ or server/ as appropriate.
+- Keep changes minimal and focused.

@@ -94,7 +94,11 @@ export function createRealtimeBackend({
       signal.throwIfAborted();
       if (!response.ok) {
         await response.body?.cancel?.().catch(() => {});
-        throw new Error(`Realtime SDP failed: HTTP ${response.status}`);
+        const hint =
+          response.status === 429
+            ? ' (rate-limited or out of credit on the OpenAI account)'
+            : '';
+        throw new Error(`Realtime SDP failed: HTTP ${response.status}${hint}`);
       }
       const answer = await response.text();
       signal.throwIfAborted();

@@ -22,6 +22,10 @@ export function createNavigation({
    * @param {number} lon Longitude in degrees.
    * @returns {string|null} Camera ID, or null (invalid point, empty catalog).
    */
+  // Cameras farther than this from the visited point are not "nearby": never
+  // promote a camera in another country just because it is the global nearest.
+  const MAX_NEARBY_CAMERA_KM = 100;
+
   function nearestCameraIdToPoint(lat, lon) {
     if (
       !Number.isFinite(lat) ||
@@ -44,7 +48,8 @@ export function createNavigation({
         best = { id: record.camera.id, distKm };
       }
     }
-    return best?.id || null;
+    if (!best || best.distKm > MAX_NEARBY_CAMERA_KM) return null;
+    return best.id;
   }
 
   /**
@@ -64,9 +69,13 @@ export function createNavigation({
    */
 
   function openingCameraId() {
-    return (
-      nearestCameraIdToViewer() || layerState._records[0]?.camera?.id || null
-    );
+    // Open on the camera nearest the viewer when we know where the viewer is;
+    // never fall back to an arbitrary far-away record in that case (a visit
+    // to Ahmedabad must not show a London camera). With no viewer position,
+    // the first record is the only honest fallback.
+    const pose = parts.model.eyePose();
+    if (!pose) return layerState._records[0]?.camera?.id || null;
+    return nearestCameraIdToViewer();
   }
 
   /**
@@ -77,10 +86,23 @@ export function createNavigation({
    */
 
   function reopenNearestCamera() {
+    // Only the opening pick may be replaced by a settled move; once someone
+    // chooses a camera the choice is final.
     if (!layerState._openingCameraProvisional || !layerState._enabled)
       return false;
     const nearest = nearestCameraIdToViewer();
-    if (!nearest || nearest === layerState._activeCameraId) return false;
+    if (nearest === layerState._activeCameraId) return false;
+    if (!nearest) {
+      // No camera near the visited place: drop the stale far-away feed instead
+      // of leaving it on screen.
+      if (layerState._activeCameraId) {
+        layerState._activeCameraId = null;
+        layerState._openingCameraProvisional = false;
+        parts.presentation.notifyListeners();
+        return true;
+      }
+      return false;
+    }
     // Still the opening pick: later settled moves may replace it.
     parts.selection.setActiveCamera(nearest, { opening: true });
     return true;

@@ -5,6 +5,7 @@ export function createCctvVideoSurface(
   {
     requestFrame = requestAnimationFrame,
     cancelFrame = cancelAnimationFrame,
+    processFrame = null,
   } = {},
 ) {
   const ctx = canvas.getContext('2d');
@@ -40,6 +41,13 @@ export function createCctvVideoSurface(
       }
       try {
         ctx.drawImage(video, 0, 0, width, height);
+        if (processFrame) {
+          try {
+            processFrame(canvas);
+          } catch {
+            /* enhancement is best-effort */
+          }
+        }
         previousTime = video.currentTime;
         paintedAt = now;
       } catch {

@@ -298,6 +298,12 @@ export function createLifecycle({
 
       for (let i = 0; i < catalog.length; i++) {
         const camera = catalog[i];
+        // Only India and Canada cameras are kept.
+        const lat = Number(camera.lat);
+        const lon = Number(camera.lon);
+        const inIndia = lat >= 6 && lat <= 38 && lon >= 68 && lon <= 98;
+        const inCanada = lat >= 41 && lat <= 84 && lon >= -142 && lon <= -52;
+        if (!inIndia && !inCanada) continue;
         // Ellipsoidal ground prior (or null while the batch is still in
         // flight). Geometry falls back to the catalog value only until the
         // batch lands.
@@ -507,9 +513,34 @@ export function createLifecycle({
       );
       registerClickClaim?.('cctv', parts.selection.countClickCard);
       if (!layerState._activeCameraId && layerState._records.length) {
-        layerState._activeCameraId = parts.navigation.openingCameraId();
-        layerState._autoHopSuspended = false;
-        layerState._openingCameraProvisional = true;
+        let attempts = 0;
+        const tryOpen = () => {
+          if (layerState._activeCameraId) return;
+          // Prefer a video-feed camera on startup so a live feed is visible
+          // immediately instead of a still/metadata camera.
+          let id = null;
+          const isVideoFeed = parts.model?.isVideoFeedCamera;
+          const videoRecord = isVideoFeed
+            ? layerState._records.find((r) => isVideoFeed(r.camera))
+            : undefined;
+          if (videoRecord) id = videoRecord.camera.id;
+          if (!id) id = parts.navigation.openingCameraId();
+          if (id) {
+            layerState._activeCameraId = id;
+            layerState._autoHopSuspended = false;
+            layerState._openingCameraProvisional = true;
+            parts.presentation.notifyListeners();
+            const rec = parts.selection.getActiveRecord();
+            if (rec) {
+              parts.projection.ensureProjectionRuntime(rec);
+              parts.frames.refreshProjectionImage(rec, true);
+            }
+          } else if (attempts < 5) {
+            attempts++;
+            setTimeout(tryOpen, 500);
+          }
+        };
+        tryOpen();
       }
       const activeRecord = parts.selection.getActiveRecord();
       if (activeRecord) {

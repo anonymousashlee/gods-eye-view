@@ -1,13 +1,18 @@
 <script setup>
 import { storeToRefs } from 'pinia';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { t } from '../../../i18n/index.js';
 import UiButton from '../../kit/UiButton.vue';
 import RailPanel from '../../rail/RailPanel.vue';
 import CctvCalValue from '../../cctv/CctvCalValue.vue';
 import CctvPicker from '../../cctv/CctvPicker.vue';
+import CctvGrid from './CctvGrid.vue';
 import { useCctvStore } from '../../stores/cctv.js';
 import UiBadge from '../../kit/UiBadge.vue';
+
+// The multi-camera monitoring wall: toggled from the controls, it renders over
+// the dashboard without disturbing the Cesium map beneath it.
+const showGrid = ref(false);
 
 // The CCTV panel, rendered from what CctvControls presents and publishes;
 // until it renders, the panel shows its initial markup. The controls draw
@@ -56,6 +61,13 @@ const frameData = computed(() =>
       <UiButton class="scene-btn" :pressed="Boolean(view?.projection.active)" pressed-class="active" id="cctv-projection-btn" :disabled="view?.toggleDisabled">{{ view?.projection.text ?? t('PROJECTION ON') }}</UiButton>
       <UiBadge id="cctv-quality-chip" class="gev-status-badge--box" :data-cal-badge="view?.quality.calBadge">{{ view?.quality.label ?? t('CAL · {badge}', { badge: '--' }) }}</UiBadge>
     </div>
+    <div class="cctv-controls">
+      <UiButton class="scene-btn" id="cctv-clarity-btn">{{ t('CLARITY + DETECT') }}</UiButton>
+      <UiButton class="scene-btn" :pressed="showGrid" pressed-class="active" id="cctv-grid-btn" @click="showGrid = !showGrid">{{ t('CAMERA WALL') }}</UiButton>
+    </div>
+    <p class="cctv-clarity-hint">
+      {{ t('Tip: for live feeds enable GPU video super resolution (NVIDIA RTX VSR / AMD FSR) in your graphics panel. For still frames: "Denoise, remove video compression artifacts, sharpen edges, balance contrast, and restore natural lighting while preserving original details."') }}
+    </p>
     <div class="cctv-calibration-block">
       <div class="cctv-calibration-header">
         <div class="cctv-summary-label">{{ t('CALIBRATION') }}</div>
@@ -78,5 +90,8 @@ const frameData = computed(() =>
     <div class="cctv-summary-label">{{ t('SCENE SUMMARY') }}</div>
     <div id="cctv-summary">{{ summary ?? t('Enable CCTV to start camera-linked intelligence summaries.') }}</div>
     </div>
+    <Teleport to="body">
+      <CctvGrid v-if="showGrid" :on-close="() => (showGrid = false)" />
+    </Teleport>
 </RailPanel>
 </template>

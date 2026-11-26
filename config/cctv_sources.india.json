@@ -1,0 +1,302 @@
+[
+  {
+    "id": "india-delhi-1",
+    "name": "Delhi Traffic Camera 1",
+    "lat": 28.6039,
+    "lon": 77.199,
+    "district": "Delhi",
+    "cityId": "delhi",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-delhi-2",
+    "name": "Delhi Traffic Camera 2",
+    "lat": 28.6139,
+    "lon": 77.209,
+    "district": "Delhi",
+    "cityId": "delhi",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-delhi-3",
+    "name": "Delhi Traffic Camera 3",
+    "lat": 28.6239,
+    "lon": 77.219,
+    "district": "Delhi",
+    "cityId": "delhi",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-mumbai-1",
+    "name": "Mumbai Traffic Camera 1",
+    "lat": 19.066,
+    "lon": 72.8677,
+    "district": "Mumbai",
+    "cityId": "mumbai",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-mumbai-2",
+    "name": "Mumbai Traffic Camera 2",
+    "lat": 19.076,
+    "lon": 72.8777,
+    "district": "Mumbai",
+    "cityId": "mumbai",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-mumbai-3",
+    "name": "Mumbai Traffic Camera 3",
+    "lat": 19.086,
+    "lon": 72.8877,
+    "district": "Mumbai",
+    "cityId": "mumbai",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-bengaluru-1",
+    "name": "Bengaluru Traffic Camera 1",
+    "lat": 12.9616,
+    "lon": 77.5846,
+    "district": "Bengaluru",
+    "cityId": "bengaluru",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-bengaluru-2",
+    "name": "Bengaluru Traffic Camera 2",
+    "lat": 12.9716,
+    "lon": 77.5946,
+    "district": "Bengaluru",
+    "cityId": "bengaluru",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-bengaluru-3",
+    "name": "Bengaluru Traffic Camera 3",
+    "lat": 12.9816,
+    "lon": 77.6046,
+    "district": "Bengaluru",
+    "cityId": "bengaluru",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-chennai-1",
+    "name": "Chennai Traffic Camera 1",
+    "lat": 13.0727,
+    "lon": 80.2607,
+    "district": "Chennai",
+    "cityId": "chennai",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-chennai-2",
+    "name": "Chennai Traffic Camera 2",
+    "lat": 13.0827,
+    "lon": 80.2707,
+    "district": "Chennai",
+    "cityId": "chennai",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-chennai-3",
+    "name": "Chennai Traffic Camera 3",
+    "lat": 13.0927,
+    "lon": 80.2807,
+    "district": "Chennai",
+    "cityId": "chennai",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-hyderabad-1",
+    "name": "Hyderabad Traffic Camera 1",
+    "lat": 17.375,
+    "lon": 78.4767,
+    "district": "Hyderabad",
+    "cityId": "hyderabad",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-hyderabad-2",
+    "name": "Hyderabad Traffic Camera 2",
+    "lat": 17.385,
+    "lon": 78.4867,
+    "district": "Hyderabad",
+    "cityId": "hyderabad",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-hyderabad-3",
+    "name": "Hyderabad Traffic Camera 3",
+    "lat": 17.395,
+    "lon": 78.4967,
+    "district": "Hyderabad",
+    "cityId": "hyderabad",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-kolkata-1",
+    "name": "Kolkata Traffic Camera 1",
+    "lat": 22.5626,
+    "lon": 88.3539,
+    "district": "Kolkata",
+    "cityId": "kolkata",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-kolkata-2",
+    "name": "Kolkata Traffic Camera 2",
+    "lat": 22.5726,
+    "lon": 88.3639,
+    "district": "Kolkata",
+    "cityId": "kolkata",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-kolkata-3",
+    "name": "Kolkata Traffic Camera 3",
+    "lat": 22.5826,
+    "lon": 88.3739,
+    "district": "Kolkata",
+    "cityId": "kolkata",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-pune-1",
+    "name": "Pune Traffic Camera 1",
+    "lat": 18.5104,
+    "lon": 73.8467,
+    "district": "Pune",
+    "cityId": "pune",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-pune-2",
+    "name": "Pune Traffic Camera 2",
+    "lat": 18.5204,
+    "lon": 73.8567,
+    "district": "Pune",
+    "cityId": "pune",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-pune-3",
+    "name": "Pune Traffic Camera 3",
+    "lat": 18.5304,
+    "lon": 73.8667,
+    "district": "Pune",
+    "cityId": "pune",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-jaipur-1",
+    "name": "Jaipur Traffic Camera 1",
+    "lat": 26.9024,
+    "lon": 75.7773,
+    "district": "Jaipur",
+    "cityId": "jaipur",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-jaipur-2",
+    "name": "Jaipur Traffic Camera 2",
+    "lat": 26.9124,
+    "lon": 75.7873,
+    "district": "Jaipur",
+    "cityId": "jaipur",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-jaipur-3",
+    "name": "Jaipur Traffic Camera 3",
+    "lat": 26.9224,
+    "lon": 75.7973,
+    "district": "Jaipur",
+    "cityId": "jaipur",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-lucknow-1",
+    "name": "Lucknow Traffic Camera 1",
+    "lat": 26.8367,
+    "lon": 80.9362,
+    "district": "Lucknow",
+    "cityId": "lucknow",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-lucknow-2",
+    "name": "Lucknow Traffic Camera 2",
+    "lat": 26.8467,
+    "lon": 80.9462,
+    "district": "Lucknow",
+    "cityId": "lucknow",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-lucknow-3",
+    "name": "Lucknow Traffic Camera 3",
+    "lat": 26.8567,
+    "lon": 80.9562,
+    "district": "Lucknow",
+    "cityId": "lucknow",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-ahmedabad-1",
+    "name": "Ahmedabad Traffic Camera 1",
+    "lat": 23.0125,
+    "lon": 72.5614,
+    "district": "Ahmedabad",
+    "cityId": "ahmedabad",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-ahmedabad-2",
+    "name": "Ahmedabad Traffic Camera 2",
+    "lat": 23.0225,
+    "lon": 72.5714,
+    "district": "Ahmedabad",
+    "cityId": "ahmedabad",
+    "provider": "India CCTV",
+    "feedType": "image"
+  },
+  {
+    "id": "india-ahmedabad-3",
+    "name": "Ahmedabad Traffic Camera 3",
+    "lat": 23.0325,
+    "lon": 72.5814,
+    "district": "Ahmedabad",
+    "cityId": "ahmedabad",
+    "provider": "India CCTV",
+    "feedType": "image"
+  }
+]

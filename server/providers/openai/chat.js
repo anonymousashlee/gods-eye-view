@@ -132,7 +132,11 @@ export function createOpenAiChatHandler({
         return null;
       const overpass = overpassConfigured();
       return {
-        endpoint: 'https://api.openai.com/v1/chat/completions',
+        endpoint:
+          (process.env.OPENAI_BASE_URL || 'https://api.openai.com').replace(
+            /\/$/,
+            '',
+          ) + '/v1/chat/completions',
         headers: (key) => ({ Authorization: `Bearer ${key}` }),
         body: {
           model,

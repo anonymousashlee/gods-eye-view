@@ -686,13 +686,14 @@ export function cctvProxy({ sourceRoot = process.cwd() } = {}) {
           (!isVideoFeedType(normalizeFeedType(source?.feedType))
             ? source?.url
             : '');
-        // /media reports a pullable HLS camera's health. Without a snapshot of
-        // its own, the placeholder or Street View frame here says nothing about
-        // its stream, so it leaves that health as it is.
+        // A video-only camera has no still of its own: /frame can only draw a
+        // placeholder, which says nothing about the stream that /media reports.
+        // Leave that health alone when a registered upstream URL exists, and
+        // never spend the Street View key on a video feed.
+        const feedType = normalizeFeedType(source?.feedType);
+        const videoOnlyFeed = isVideoFeedType(feedType) && !source?.snapshotUrl;
         const keepHealth =
-          normalizeFeedType(source?.feedType) === 'hls' &&
-          !source?.snapshotUrl &&
-          isPullableHlsUrl(source?.url || '');
+          videoOnlyFeed && typeof source?.url === 'string' && !!source.url.trim();
 
         const upstreamImage =
           source?.pack === 'world-cameras'
@@ -786,7 +787,7 @@ export function cctvProxy({ sourceRoot = process.cwd() } = {}) {
           (name) => req.headers?.[name] !== undefined,
         );
         const sv =
-          forwarded || !source
+          forwarded || !source || videoOnlyFeed
             ? null
             : await streetViewFallback(client, {
                 lat: source.lat,
@@ -823,12 +824,12 @@ export function cctvProxy({ sourceRoot = process.cwd() } = {}) {
 
         if (!keepHealth)
           setHealth(cameraId, {
-            status: 'degraded',
-            sourceKind: 'synthetic',
-            label: source?.provider || 'Synthetic fallback',
-            message: source?.url
-              ? 'Upstream unavailable'
-              : 'No source configured',
+            status: source?.url ? 'degraded' : 'ok',
+            sourceKind: source?.url ? 'synthetic' : 'location',
+            label:
+              source?.provider ||
+              (source?.url ? 'Synthetic fallback' : 'Location marker'),
+            message: source?.url ? 'Upstream unavailable' : 'Location only',
           });
 
         res.writeHead(200, {

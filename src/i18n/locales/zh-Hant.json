@@ -4328,5 +4328,17 @@
   "1–3 days": "1–3 天",
   "Older or unknown": "更早或未知",
   "Colour shows the age of each area.": "顏色表示各區域在所示時刻的年齡。",
-  "Age counts from WFIGS mapping time, else the record's last edit. Perimeters simplified to ~100 m.": "時長從 WFIGS 測繪時間算起，否則從記錄的最後編輯時間算起。邊界已簡化至約 100 米。"
+  "Age counts from WFIGS mapping time, else the record's last edit. Perimeters simplified to ~100 m.": "時長從 WFIGS 測繪時間算起，否則從記錄的最後編輯時間算起。邊界已簡化至約 100 米。",
+  "Location only": "Location only",
+  "CLARITY + DETECT": "CLARITY + DETECT",
+  "Tip: for live feeds enable GPU video super resolution (NVIDIA RTX VSR / AMD FSR) in your graphics panel. For still frames: \"Denoise, remove video compression artifacts, sharpen edges, balance contrast, and restore natural lighting while preserving original details.\"": "Tip: for live feeds enable GPU video super resolution (NVIDIA RTX VSR / AMD FSR) in your graphics panel. For still frames: \"Denoise, remove video compression artifacts, sharpen edges, balance contrast, and restore natural lighting while preserving original details.\"",
+  "GOD'S EYE / LIVE CCTV": "GOD'S EYE / LIVE CCTV",
+  "{live} / {total} LIVE": "{live} / {total} LIVE",
+  "AUTHORIZED PUBLIC CAMERA FEEDS": "AUTHORIZED PUBLIC CAMERA FEEDS",
+  "Loading camera feeds…": "Loading camera feeds…",
+  "Could not load camera sources.": "Could not load camera sources.",
+  "No camera feeds available.": "No camera feeds available.",
+  "CAMERA WALL": "CAMERA WALL",
+  "FRAME · NO IMAGE": "FRAME · NO IMAGE",
+  "OFFLINE": "OFFLINE"
 }

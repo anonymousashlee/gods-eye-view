@@ -4077,3 +4077,206 @@ export async function loadHoustonSourcesFromOpenData() {
     return [];
   }
 }
+
+export function loadGujaratSourcesFromCatalog({
+  sourceRoot = process.cwd(),
+} = {}) {
+  const sourceFile =
+    process.env.CCTV_GUJARAT_SOURCES_FILE || 'config/cctv_sources.gujarat.json';
+  const resolved = path.isAbsolute(sourceFile)
+    ? sourceFile
+    : path.resolve(sourceRoot, sourceFile);
+  let rows = [];
+  try {
+    if (!fs.existsSync(resolved)) {
+      console.warn('[CCTV] Gujarat source file missing:', resolved);
+      return [];
+    }
+    const parsed = JSON.parse(fs.readFileSync(resolved, 'utf8'));
+    rows = Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    console.warn('[CCTV] Gujarat source file read error:', e?.message || e);
+    return [];
+  }
+  const cameras = [];
+  for (const item of rows) {
+    if (!item || typeof item !== 'object') continue;
+    const id = typeof item.id === 'string' ? item.id.trim() : '';
+    const lat = typeof item.lat === 'number' ? item.lat : NaN;
+    const lon = typeof item.lon === 'number' ? item.lon : NaN;
+    if (!id || !isPlausibleLatLon(lat, lon)) continue;
+    cameras.push({
+      id,
+      name: String(item.name || id),
+      city: String(item.district || 'Gujarat'),
+      cityId: 'gujarat',
+      provider: 'Gujarat CCTV',
+      lat,
+      lon,
+      headingDeg: NaN,
+      fovDeg: 44,
+      rangeM: 145,
+      mountHeightM: 8,
+      feedType: typeof item.feedType === 'string' ? item.feedType : 'image',
+      url: typeof item.url === 'string' ? item.url : '',
+      snapshotUrl: typeof item.snapshotUrl === 'string' ? item.snapshotUrl : '',
+      sourceKind:
+        typeof item.sourceKind === 'string'
+          ? item.sourceKind
+          : 'gujarat-landmark',
+      poseSource: 'curated',
+    });
+  }
+  console.log('[CCTV] Loaded Gujarat camera sources:', cameras.length);
+  return cameras;
+}
+
+const SUTRA_CAMERA_16_DEMO_URL =
+  'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4';
+
+export function loadSutraSourcesFromCatalog({
+  sourceRoot = process.cwd(),
+} = {}) {
+  const sourceFile =
+    process.env.CCTV_SUTRA_SOURCES_FILE || 'config/cctv_sources.sutra.json';
+  const resolved = path.isAbsolute(sourceFile)
+    ? sourceFile
+    : path.resolve(sourceRoot, sourceFile);
+  let rows = [];
+  try {
+    if (!fs.existsSync(resolved)) {
+      console.warn('[CCTV] SUTRA source file missing:', resolved);
+      return [];
+    }
+    const parsed = JSON.parse(fs.readFileSync(resolved, 'utf8'));
+    rows = Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    console.warn('[CCTV] SUTRA source file read error:', e?.message || e);
+    return [];
+  }
+  const cameras = [];
+  for (const item of rows) {
+    if (!item || typeof item !== 'object') continue;
+    const id = typeof item.id === 'string' ? item.id.trim() : '';
+    const lat = typeof item.lat === 'number' ? item.lat : NaN;
+    const lon = typeof item.lon === 'number' ? item.lon : NaN;
+    if (!id || !isPlausibleLatLon(lat, lon)) continue;
+    let name = String(item.name || id);
+    let feedType =
+      typeof item.feedType === 'string' && item.feedType.trim()
+        ? item.feedType.trim()
+        : 'image';
+    let url = typeof item.url === 'string' ? item.url.trim() : '';
+    let snapshotUrl =
+      typeof item.snapshotUrl === 'string' ? item.snapshotUrl.trim() : '';
+    let sourceKind =
+      typeof item.sourceKind === 'string' && item.sourceKind.trim()
+        ? item.sourceKind.trim()
+        : 'sutra-registry';
+    let license =
+      typeof item.license === 'string' && item.license.trim()
+        ? item.license.trim()
+        : '';
+
+    // CAMERA 16 is the selected camera in the demo UI, but the public SUTRA
+    // registry has no authorized feed URL for it. Use a clearly labeled test
+    // MP4 instead of silently presenting a synthetic marker as a live feed.
+    if (id === 'sutra-sentinel-16' && !url && !snapshotUrl) {
+      feedType = 'mp4';
+      url = SUTRA_CAMERA_16_DEMO_URL;
+      snapshotUrl = '';
+      name = /demo|test/i.test(name) ? name : `${name} (APPROVED TEST FEED)`;
+      sourceKind = /demo|test/i.test(sourceKind)
+        ? sourceKind
+        : 'sutra-approved-demo-test';
+      license =
+        'Approved demo/test feed for UI verification only. Not an authorized live CCTV source.';
+    }
+
+    cameras.push({
+      id,
+      name,
+      city: String(item.district || 'Ahmedabad'),
+      cityId: 'ahmedabad',
+      provider: 'SUTRA',
+      lat,
+      lon,
+      headingDeg: NaN,
+      fovDeg: 44,
+      rangeM: 145,
+      mountHeightM: 8,
+      feedType,
+      url,
+      snapshotUrl,
+      sourceKind,
+      // The registry URL is normally an upstream feed, not an attribution
+      // link. Only an approved demo/test provenance is safe to surface as a
+      // clickable source URL; authorized feeds stay private to the proxy.
+      sourceUrl: /demo|test/i.test(sourceKind) ? url : '',
+      license,
+      poseSource: 'curated',
+    });
+  }
+  console.log('[CCTV] Loaded SUTRA camera sources:', cameras.length);
+  return cameras;
+}
+
+export function loadIndiaSourcesFromCatalog({
+  sourceRoot = process.cwd(),
+} = {}) {
+  const sourceFile =
+    process.env.CCTV_INDIA_SOURCES_FILE || 'config/cctv_sources.india.json';
+  const resolved = path.isAbsolute(sourceFile)
+    ? sourceFile
+    : path.resolve(sourceRoot, sourceFile);
+  let rows = [];
+  try {
+    if (!fs.existsSync(resolved)) {
+      console.warn('[CCTV] India source file missing:', resolved);
+      return [];
+    }
+    const parsed = JSON.parse(fs.readFileSync(resolved, 'utf8'));
+    rows = Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    console.warn('[CCTV] India source file read error:', e?.message || e);
+    return [];
+  }
+  const cameras = [];
+  for (const item of rows) {
+    if (!item || typeof item !== 'object') continue;
+    const id = typeof item.id === 'string' ? item.id.trim() : '';
+    const lat = typeof item.lat === 'number' ? item.lat : NaN;
+    const lon = typeof item.lon === 'number' ? item.lon : NaN;
+    if (!id || !isPlausibleLatLon(lat, lon)) continue;
+    const district =
+      typeof item.district === 'string'
+        ? item.district
+        : typeof item.city === 'string'
+          ? item.city
+          : 'India';
+    const cityId = typeof item.cityId === 'string' ? item.cityId : 'india';
+    cameras.push({
+      id,
+      name: String(item.name || id),
+      city: district,
+      cityId,
+      provider:
+        typeof item.provider === 'string' ? item.provider : 'India CCTV',
+      lat,
+      lon,
+      headingDeg: typeof item.headingDeg === 'number' ? item.headingDeg : NaN,
+      fovDeg: typeof item.fovDeg === 'number' ? item.fovDeg : 44,
+      rangeM: typeof item.rangeM === 'number' ? item.rangeM : 145,
+      mountHeightM:
+        typeof item.mountHeightM === 'number' ? item.mountHeightM : 8,
+      feedType: typeof item.feedType === 'string' ? item.feedType : 'image',
+      url: typeof item.url === 'string' ? item.url : '',
+      snapshotUrl: typeof item.snapshotUrl === 'string' ? item.snapshotUrl : '',
+      sourceKind:
+        typeof item.sourceKind === 'string' ? item.sourceKind : 'india-cctv',
+      poseSource: 'curated',
+    });
+  }
+  console.log('[CCTV] Loaded India camera sources:', cameras.length);
+  return cameras;
+}

@@ -1,0 +1,366 @@
+[
+  {
+    "id": "sutra-sentinel-1",
+    "name": "Camera 1 01 Chiman bhai Bridge",
+    "lat": 23.0455,
+    "lon": 72.531,
+    "district": "Ahmedabad",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-2",
+    "name": "Camera 2 02 Janpath",
+    "lat": 23.033,
+    "lon": 72.561,
+    "district": "Ahmedabad",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-3",
+    "name": "Camera 3 03 O.N.G.C. Office",
+    "lat": 23.048,
+    "lon": 72.529,
+    "district": "Ahmedabad",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-4",
+    "name": "Camera 4 04 Paldi Circle",
+    "lat": 23.0117,
+    "lon": 72.5624,
+    "district": "Ahmedabad",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-5",
+    "name": "Camera 5 05 Visat teen Rasta",
+    "lat": 23.111,
+    "lon": 72.585,
+    "district": "Gandhinagar",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-6",
+    "name": "Camera 6 06 Timbavadi gate-Junagadh",
+    "lat": 21.489,
+    "lon": 70.458,
+    "district": "Junagadh",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-7",
+    "name": "Camera 7 07 hero-showroom-gir-somnath",
+    "lat": 20.916,
+    "lon": 70.367,
+    "district": "Gir Somnath",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-8",
+    "name": "Camera 8 08 majewadi-gate-junagadh",
+    "lat": 21.529,
+    "lon": 70.464,
+    "district": "Junagadh",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-9",
+    "name": "Camera 9 09 new-bypass-near-by-circle-junagadh-2",
+    "lat": 21.5222,
+    "lon": 70.4579,
+    "district": "Junagadh",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-10",
+    "name": "Camera 10 10 char-chowk-road-2-junagadh",
+    "lat": 21.5222,
+    "lon": 70.4579,
+    "district": "Junagadh",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-11",
+    "name": "Camera 11 11 dolatpara-junagadh",
+    "lat": 21.5222,
+    "lon": 70.4579,
+    "district": "Junagadh",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-12",
+    "name": "Camera 12 12 Tri Mandir Adalaj Tollnaka",
+    "lat": 23.164,
+    "lon": 72.581,
+    "district": "Gandhinagar",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-13",
+    "name": "Camera 13 13 CN Vidhyalaya",
+    "lat": 23.021,
+    "lon": 72.557,
+    "district": "Ahmedabad",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-14",
+    "name": "Camera 14 14 Delight",
+    "lat": 23.027,
+    "lon": 72.587,
+    "district": "Ahmedabad",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-15",
+    "name": "Camera 15 15 Suvidha park",
+    "lat": 23.006,
+    "lon": 72.525,
+    "district": "Ahmedabad",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-16",
+    "name": "Camera 16 16 Visat P2 (APPROVED TEST FEED)",
+    "lat": 23.111,
+    "lon": 72.585,
+    "district": "Gandhinagar",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "mp4",
+    "url": "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4",
+    "snapshotUrl": "",
+    "sourceKind": "sutra-approved-demo-test",
+    "license": "Approved demo/test feed for UI verification only. Not an authorized live CCTV source."
+  },
+  {
+    "id": "sutra-sentinel-17",
+    "name": "Camera 17 17 Rajkot CCTV",
+    "lat": 22.3039,
+    "lon": 70.8022,
+    "district": "Rajkot",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-18",
+    "name": "Camera 18 18 Rajkot CCTV",
+    "lat": 22.3039,
+    "lon": 70.8022,
+    "district": "Rajkot",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-19",
+    "name": "Camera 19 19 KHAPARIA GRAM PANCHAYAT , TALUKA GANDEVI, DISTRICT NAVSARI",
+    "lat": 20.812,
+    "lon": 72.986,
+    "district": "Navsari",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-20",
+    "name": "Camera 20 20 Mohanpura",
+    "lat": 22.775,
+    "lon": 71.648,
+    "district": "Surendranagar",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-21",
+    "name": "Camera 21 23 Patan Dethali Char Rasta",
+    "lat": 23.85,
+    "lon": 72.125,
+    "district": "Patan",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-22",
+    "name": "Camera 22 28 BK Mervada tran Rasta",
+    "lat": 23.842,
+    "lon": 72.11,
+    "district": "Patan",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-23",
+    "name": "Camera 23 30 kheram",
+    "lat": 23.83,
+    "lon": 72.14,
+    "district": "Patan",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-24",
+    "name": "Camera 24 33 dehgam",
+    "lat": 23.169,
+    "lon": 72.821,
+    "district": "Gandhinagar",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-25",
+    "name": "Camera 25 34 dhanori",
+    "lat": 23.15,
+    "lon": 72.85,
+    "district": "Gandhinagar",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-26",
+    "name": "Camera 26 35 TANKAL",
+    "lat": 20.77,
+    "lon": 72.97,
+    "district": "Navsari",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-27",
+    "name": "Camera 27 36 bilimora",
+    "lat": 20.769,
+    "lon": 72.961,
+    "district": "Navsari",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-28",
+    "name": "Camera 28 37 bilimora",
+    "lat": 20.769,
+    "lon": 72.961,
+    "district": "Navsari",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-29",
+    "name": "Camera 29 38 bilimora",
+    "lat": 20.769,
+    "lon": 72.961,
+    "district": "Navsari",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-sentinel-30",
+    "name": "Camera 30 Gandhidham Rambaugh p2",
+    "lat": 23.0753,
+    "lon": 70.1337,
+    "district": "Kutch",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-demo-paldi-file",
+    "name": "Demo: Paldi Morning Clip 04 Paldi Circle (recorded)",
+    "lat": 23.0117,
+    "lon": 72.5624,
+    "district": "Ahmedabad",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-soc-amd-001",
+    "name": "Society Cam A1 Shantigram Society Gate 1 Ahmedabad",
+    "lat": 23.152,
+    "lon": 72.541,
+    "district": "Ahmedabad",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-mall-amd-002",
+    "name": "Mall Entry Cam Alpha One Mall Entrance Vastrapur",
+    "lat": 23.041,
+    "lon": 72.515,
+    "district": "Ahmedabad",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-rto-srt-003",
+    "name": "RTO Test Track Cam RTO Surat Testing Track",
+    "lat": 21.19,
+    "lon": 72.81,
+    "district": "Surat",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-fcs-vad-004",
+    "name": "PDS Godown Cam Food & Civil Supplies Godown Vadodara",
+    "lat": 22.31,
+    "lon": 73.18,
+    "district": "Vadodara",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  },
+  {
+    "id": "sutra-rtsp-demo-paldi",
+    "name": "Demo: RTSP Source 04 Paldi Circle (RTSP relay)",
+    "lat": 23.0119,
+    "lon": 72.563,
+    "district": "Ahmedabad",
+    "cityId": "ahmedabad",
+    "provider": "SUTRA",
+    "feedType": "image"
+  }
+]

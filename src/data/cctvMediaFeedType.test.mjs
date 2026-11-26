@@ -133,6 +133,47 @@ test('a video camera is still relayed by /media', async (t) => {
   assert.equal((await app.health(VIDEO.id)).status, 'ok');
 });
 
+test('/frame keeps live-media health and skips Street View for video-only feeds', async (t) => {
+  const app = mount(t, ({ url }) =>
+    url.startsWith('https://maps.googleapis.com/')
+      ? trackedUpstream({
+          headers: { 'content-type': 'image/jpeg' },
+          body: 'street-view',
+        }).response
+      : upstreamResponse({
+          headers: { 'content-type': 'video/mp4' },
+          body: 'video',
+        }),
+  );
+  const media = await app.call(`/media/${VIDEO.id}`);
+  assert.equal(media.statusCode, 200);
+  const { updatedAt: _mediaUpdatedAt, ...healthBefore } = await app.health(
+    VIDEO.id,
+  );
+  assert.equal(healthBefore.status, 'ok');
+  assert.equal(healthBefore.sourceKind, 'live');
+
+  // The key exists before /frame runs: a video placeholder must not spend it.
+  process.env.GOOGLE_MAPS_SERVER_API_KEY = 'fixture-key';
+  const requestCount = app.requests.length;
+  const res = await app.call(`/frame/${VIDEO.id}`);
+  assert.equal(res.statusCode, 200);
+  assert.match(res.headers['Content-Type'], /^image\/svg\+xml/);
+  assert.equal(res.headers['X-CCTV-Source'], 'synthetic');
+  const { updatedAt: _frameUpdatedAt, ...healthAfter } = await app.health(
+    VIDEO.id,
+  );
+  assert.deepEqual(healthAfter, healthBefore);
+  assert.equal(app.requests.length, requestCount, '/frame fetched an upstream');
+  assert.deepEqual(
+    app.requests
+      .map(({ url }) => url)
+      .filter((url) => url.startsWith('https://maps.googleapis.com/')),
+    [],
+    'the video placeholder spent the Street View key',
+  );
+});
+
 test('an MJPEG camera is still relayed by /media', async (t) => {
   const app = mount(t, () =>
     upstreamResponse({
