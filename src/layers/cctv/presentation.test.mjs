@@ -65,3 +65,13 @@ test('configured approved demo/test provenance outranks synthetic health', () =>
     );
   });
 });
+
+test('feed type is preserved when no source kind is configured', () => {
+  const camera = { feedType: 'mp4', provider: 'SUTRA' };
+  assert.equal(cctvSourceKindFor(camera), 'mp4');
+  assert.equal(summarySourceLabel(cctvSourceKindFor(camera)), 'MP4');
+  assert.equal(
+    cctvSourceKindFor({ ...camera, feedConfigured: true }),
+    'configured',
+  );
+});

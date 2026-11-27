@@ -49,7 +49,8 @@ export function cctvSourceKindFor(camera, health) {
   return (
     health?.sourceKind ||
     configured ||
-    (camera?.feedConfigured ? 'configured' : 'seed')
+    (camera?.feedConfigured ? 'configured' : camera?.feedType) ||
+    'seed'
   );
 }
 
