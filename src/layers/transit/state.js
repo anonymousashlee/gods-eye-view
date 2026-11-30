@@ -32,6 +32,8 @@ export function createState({ services }) {
   state._movingIcons = null;
   /** Whether the markers are shown (the layer is on). */
   state._markersShown = false;
+  /** Whether the icon sets can draw views of the vehicles' models. */
+  state._views = false;
   state._visible = new Set();
   state._visibilityTimer = null;
   state._maintenanceTimer = null;
@@ -126,8 +128,8 @@ export function createState({ services }) {
   state._cockpitVision = false;
   /** @type {Array<[string, EventListener]>} window listeners to remove on destroy. */
   state._styleListeners = [];
-  /** @type {{ refreshLayerStats?: (layerId?: string) => void }|null} */
-  state._dataManager = null;
+  /** @type {{ invalidate: () => void } | null} the panels' handle, from init */
+  state._panel = null;
   /** @type {number|null} */
   state._lastUpdate = null;
   /** @type {string|null} */

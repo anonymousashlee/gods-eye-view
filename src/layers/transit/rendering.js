@@ -4,10 +4,12 @@ import {
   findFrame,
   findGlobe,
   findQuery,
+  rendererOf,
 } from '../../render/rendererOf.js';
 import { poseSignature } from '../../render/camera/poseSignature.js';
 import { heightsOf } from '../../queries/heights.js';
 import { fromDegreesInto } from '../../geo/ellipsoid.js';
+import { liftedForHorizonInto } from '../../geo/horizon.js';
 import { Vec3 } from '../../geo/vector.js';
 import { viewPlanes } from '../../geo/frustum.js';
 import { perspectiveCourseRotation } from '../../data/screenRotation.js';
@@ -40,10 +42,16 @@ import {
 import {
   fleetModelSet,
   loadFleetModelSet,
+  resolveTransit,
   transitModelSpec,
 } from '../../data/fleetModels.js';
 import { createFleetModelLayer } from '../../data/fleetModelInstances.js';
+import { MODEL_DISSOLVE_SHAPE_CHANGE_MS } from '../../data/iconTrueSize.js';
 import { groundVehiclePartState } from '../../data/modelPartDrivers.js';
+import {
+  registerTransitViews,
+  transitViewRef,
+} from '../../data/transitViews.js';
 
 /** Layers built so far, so each one's draw sets have ids of their own. */
 let instances = 0;
@@ -129,6 +137,13 @@ export function createRendering({ state, services, parts }) {
       show: false,
       drawOrder: drawOrder('transit-motion'),
     });
+    // On a renderer that draws view sheets a vehicle with a course is the
+    // view of its model from where the eye is, not the flat glyph.
+    state._views = registerTransitViews(
+      draw,
+      rendererOf(viewer)?.capabilities ?? null,
+      services.fleet?.resolveAsset,
+    );
     // Emptied, they are drawn now: in the scene at once.
     state._stillIcons.set([]);
     state._movingIcons.set([]);
@@ -242,8 +257,17 @@ export function createRendering({ state, services, parts }) {
     item.size[0] = marker.width;
     item.size[1] = marker.height;
     item.color = marker.color;
-    item.rotation = marker.rotation;
+    // A view turns on the ground along the course; a glyph turns on screen.
+    if (marker.view) {
+      item.rotationMode = 'course';
+      item.course = entry.courseDeg;
+    } else {
+      item.rotationMode = 'screen';
+      item.rotation = marker.rotation;
+    }
     item.show = marker.show;
+    if (entry.dissolve) item.dissolve = entry.dissolve;
+    else delete item.dissolve;
     return item;
   }
 
@@ -462,13 +486,13 @@ export function createRendering({ state, services, parts }) {
    * @param {object[]} cells
    */
   function sampleMeshFloors(cells) {
-    if (!sampleMeshFloorCells) return;
-    const sets = setIds();
-    for (let i = 0; i < cells.length; i += 8)
-      sampleMeshFloorCells(state._viewer, cells.slice(i, i + 8), {
-        sets,
-        ...viewerSubpoint(),
-      });
+    if (!sampleMeshFloorCells || !cells.length) return;
+    // One call: the sampler spreads its reads over frames, and a later call
+    // with the same sets takes the place of what an earlier one has left.
+    sampleMeshFloorCells(state._viewer, cells, {
+      sets: setIds(),
+      ...viewerSubpoint(),
+    });
   }
 
   /**
@@ -519,13 +543,7 @@ export function createRendering({ state, services, parts }) {
     entry.surfaceReady = !!known;
     entry.heightPending = !known;
     // A vehicle a first-person view rides keeps moving, unseen.
-    setShown(
-      entry,
-      !!known &&
-        vehicleInView(entry) &&
-        !entry.modelOwnsVisual &&
-        entry.key !== state._cockpitSubjectKey,
-    );
+    setShown(entry, Boolean(known) && markerShown(entry));
     if (known) {
       const p = entry.marker.position;
       const s = state._scratchCartesian;
@@ -666,7 +684,7 @@ export function createRendering({ state, services, parts }) {
     // without one the billboard sits at rotation 0 and a nose would say north.
     const heading = Number.isFinite(entry.courseDeg);
     entry.iconHeading = heading;
-    marker.image = transitIcon(
+    const glyph = transitIcon(
       entry.mode,
       selected ? SELECTED_ICON_PX : undefined,
       {
@@ -674,6 +692,9 @@ export function createRendering({ state, services, parts }) {
         heading,
       },
     );
+    const view = viewOfVehicle(entry, heading, glyph);
+    marker.view = view !== null;
+    marker.image = view ?? glyph;
     marker.width = px;
     marker.height = px;
     if (entry.detectContact) {
@@ -687,10 +708,42 @@ export function createRendering({ state, services, parts }) {
     dirty.add(entry);
   }
 
+  /**
+   * The view a vehicle draws on a renderer that draws view sheets: its fleet
+   * model's (the one it is drawn as up close), pointed along its course with
+   * its glyph to fall back on. Null without a course (a view has a front),
+   * for a vehicle of no known mode, before the fleet set has loaded, and for
+   * a model the sheet lacks: the vehicle keeps its glyph.
+   * @param {object} entry
+   * @param {boolean} heading Whether the vehicle has a course.
+   * @param {string} glyph Its glyph, pointed.
+   * @returns {object|null}
+   */
+  function viewOfVehicle(entry, heading, glyph) {
+    const set = state._views ? fleetModelSet() : null;
+    if (!set || !heading || entry.mode === 'unknown') return null;
+    const { model } = resolveTransit(set.types, {
+      routeType: entry.routeType,
+      mode: entry.mode,
+    });
+    return transitViewRef(model, glyph);
+  }
+
   /** Swap between the pointed and the neutral glyph when a course appears or is lost. */
   function syncHeadingIcon(entry) {
     if (entry.marker && entry.iconHeading !== Number.isFinite(entry.courseDeg))
       applySpriteStyle(entry);
+  }
+
+  /**
+   * Once the fleet set has loaded, draw each vehicle that has a view as its
+   * view (until then it drew its glyph): one pass over the fleet.
+   */
+  function restyleForViews() {
+    if (!state._views || !state._stillIcons) return;
+    for (const entry of state._vehicles.values()) applySpriteStyle(entry);
+    flushMarkers();
+    governorRequestRender('transit-views');
   }
 
   function addMarker(key, entry) {
@@ -785,6 +838,14 @@ export function createRendering({ state, services, parts }) {
       if (entry.key === state._selectedKey) continue;
       const marker = entry.marker;
       const course = entry.courseDeg;
+      if (marker.view) {
+        // The renderer turns a view along its course: pushed when it changes.
+        if (entry.rotationCourse !== course) {
+          entry.rotationCourse = course;
+          dirty.add(entry);
+        }
+        continue;
+      }
       if (!Number.isFinite(course)) {
         if (marker.rotation !== 0) dirty.add(entry);
         marker.rotation = 0;
@@ -897,7 +958,14 @@ export function createRendering({ state, services, parts }) {
     if (selected && state._visible.has(selected)) {
       syncHeadingIcon(selected);
       const marker = selected.marker;
-      const pose = Number.isFinite(selected.courseDeg) ? cameraPose() : null;
+      if (marker.view && selected.rotationCourse !== selected.courseDeg) {
+        selected.rotationCourse = selected.courseDeg;
+        dirty.add(selected);
+      }
+      const pose =
+        Number.isFinite(selected.courseDeg) && !marker.view
+          ? cameraPose()
+          : null;
       const query = pose?.position ? findQuery(state._viewer) : null;
       const rotation = query
         ? courseRotation(
@@ -915,9 +983,9 @@ export function createRendering({ state, services, parts }) {
         dirty.add(selected);
       }
     }
+    updateModels();
     flushMarkers();
     if (state._heightDirty.size) governorRequestRender('transit-height-batch');
-    updateModels();
     syncRenderHold();
   }
 
@@ -937,9 +1005,12 @@ export function createRendering({ state, services, parts }) {
   function startModels() {
     const fleet = services.fleet;
     if (!fleet?.policy || !state._viewer) return;
-    loadFleetModelSet({ resolveAsset: fleet.resolveAsset }).catch(() => {
-      /* models stay off; vehicles keep their icons */
-    });
+    loadFleetModelSet({ resolveAsset: fleet.resolveAsset }).then(
+      restyleForViews,
+      () => {
+        /* models stay off; vehicles keep their icons */
+      },
+    );
     fleetModels ||= createFleetModelLayer({
       viewer: state._viewer,
       display: fleet.display,
@@ -967,18 +1038,27 @@ export function createRendering({ state, services, parts }) {
     });
   }
 
+  /** Whether an entry's badge should be drawn right now. */
+  function markerShown(entry) {
+    return Boolean(
+      vehicleInView(entry) &&
+      !entry.heightPending &&
+      entry.surfaceReady !== false &&
+      entry.key !== state._cockpitSubjectKey &&
+      (!entry.modelOwnsVisual || Boolean(entry.dissolve)),
+    );
+  }
+
   /** Hand an entry's visual back to its icon, unless a view rides it. */
   function handBack(entry) {
-    if (!entry.modelOwnsVisual) return;
+    if (!entry.modelOwnsVisual && !entry.dissolve) return;
     entry.modelOwnsVisual = false;
-    if (entry.marker)
-      setShown(
-        entry,
-        vehicleInView(entry) &&
-          !entry.heightPending &&
-          entry.surfaceReady !== false &&
-          entry.key !== state._cockpitSubjectKey,
-      );
+    const hadDissolve = Boolean(entry.dissolve);
+    entry.dissolve = undefined;
+    if (entry.marker) {
+      setShown(entry, markerShown(entry));
+      if (hadDissolve) markDirty(entry);
+    }
   }
 
   function updateModels() {
@@ -1021,6 +1101,20 @@ export function createRendering({ state, services, parts }) {
       }
       item.position = entry.marker.position;
       item.headingDeg = Number.isFinite(entry.courseDeg) ? entry.courseDeg : 0;
+      // Angular handoff from the round badge: base eligibility on width-clamped
+      // size (`min(length, 6 * beam)`) so long subway trains wait until their
+      // hull is ~4 px wide (~660 m) instead of swapping to a 0.5 px hairline at
+      // 5 km, while keeping the badge fixed-size and models strictly 1.0x.
+      const lengthM = item.spec?.length > 0 ? item.spec.length : 0;
+      const beamM = item.spec?.beam > 0 ? item.spec.beam : 0;
+      item.trueSizeM =
+        lengthM > 0 ? (beamM > 0 ? Math.min(lengthM, 6 * beamM) : lengthM) : 0;
+      item.symPx = MARKER_PIXEL_SIZE;
+      item.addPx = 24;
+      item.keepPx = 19;
+      item.prewarmPx = 14;
+      item.matchSpriteScale = false;
+      item.dissolveMs = MODEL_DISSOLVE_SHAPE_CHANGE_MS;
       // A vehicle a first-person view rides draws no model: the camera is
       // inside it (cockpitSubject.js).
       item.show =
@@ -1037,8 +1131,12 @@ export function createRendering({ state, services, parts }) {
     for (const item of modelItems.values()) {
       const entry = item.entry;
       if (item.modelOwnsVisual) {
+        const nextDissolve = item.iconDissolve;
+        const dissolveChanged = entry.dissolve !== nextDissolve;
         entry.modelOwnsVisual = true;
-        setShown(entry, false);
+        entry.dissolve = nextDissolve;
+        setShown(entry, markerShown(entry));
+        if (dissolveChanged) markDirty(entry);
       } else handBack(entry);
     }
     if (fleetModels.settling) governorRequestRender('transit-models');
@@ -1051,7 +1149,10 @@ export function createRendering({ state, services, parts }) {
 
   /** Drop every model (layer disabled); `destroy` also lets their set go. */
   function stopModels(destroy = false) {
-    for (const item of modelItems.values()) item.entry.modelOwnsVisual = false;
+    for (const item of modelItems.values()) {
+      item.entry.modelOwnsVisual = false;
+      item.entry.dissolve = undefined;
+    }
     modelItems.clear();
     spareItems.clear();
     if (destroy) {
@@ -1061,6 +1162,7 @@ export function createRendering({ state, services, parts }) {
   }
 
   const candidatePosition = { x: 0, y: 0, z: 0 };
+  const horizonCandidate = { x: 0, y: 0, z: 0 };
   /** Visibility work runs off the frame path, coalesced at four sweeps/second. */
   function requestVisibility() {
     state._visibilityDirty = true;
@@ -1111,7 +1213,10 @@ export function createRendering({ state, services, parts }) {
       // view. The current frustum is authoritative; the horizon still rejects
       // the far side when the rectangle is missing or stale.
       const bounds = vehicleNearView(state._viewBounds, entry);
-      const horizon = !(query?.isOccluded(center) ?? false);
+      const horizon = !(
+        query?.isOccluded(liftedForHorizonInto(center, horizonCandidate)) ??
+        false
+      );
       let inFrustum = true;
       if (planes) {
         for (let i = 0; i < planes.length; i++) {
@@ -1160,16 +1265,7 @@ export function createRendering({ state, services, parts }) {
           placeSample(entry);
         }
       }
-      setShown(
-        entry,
-        Boolean(
-          !held &&
-          visible &&
-          !entry.heightPending &&
-          entry.surfaceReady !== false &&
-          !entry.modelOwnsVisual,
-        ),
-      );
+      setShown(entry, Boolean(!held && visible) && markerShown(entry));
       visibility.heightPending = !!entry.heightPending;
       visibility.surfaceReady = entry.surfaceReady ?? null;
       schedulePlayback(entry);

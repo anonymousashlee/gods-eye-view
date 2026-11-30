@@ -153,7 +153,7 @@ export function createIngestion({ state, services, parts, source }) {
       // fleet, so the hold would sit there held by a fleet that no longer exists.
       parts.rendering.syncRenderHold();
       governorRequestRender('transit-evict');
-      state._dataManager?.refreshLayerStats?.();
+      state._panel?.invalidate();
     }
     return removed;
   }
@@ -196,7 +196,7 @@ export function createIngestion({ state, services, parts, source }) {
       status.count = 0;
       parts.rendering.syncRenderHold();
       governorRequestRender('transit-stale-refused');
-      state._dataManager?.refreshLayerStats?.();
+      state._panel?.invalidate();
       return;
     }
 
@@ -275,8 +275,12 @@ export function createIngestion({ state, services, parts, source }) {
           if (heard.reason !== 'repeat') rejectedFixes += 1;
           continue;
         }
-        if (entry.mode !== mode) parts.rendering.paintMode(entry, mode);
+        // The route type picks the vehicle's model, and with it its view:
+        // set before the mode repaints it, and repainted when only it changed.
+        const routeTypeChanged = entry.routeType !== routeType;
         entry.routeType = routeType;
+        if (entry.mode !== mode) parts.rendering.paintMode(entry, mode);
+        else if (routeTypeChanged) parts.rendering.applySpriteStyle(entry);
         entry.modeInferred = modeInferred;
         updatePlayback(entry, now, monoNow);
         parts.rendering.schedulePlayback(entry);
@@ -441,7 +445,7 @@ export function createIngestion({ state, services, parts, source }) {
     parts.rendering.requestVisibility();
     parts.rendering.syncRenderHold();
     governorRequestRender('transit-poll');
-    state._dataManager?.refreshLayerStats?.();
+    state._panel?.invalidate();
   }
 
   /**
@@ -509,7 +513,7 @@ export function createIngestion({ state, services, parts, source }) {
         // A failed poll is exactly when old vehicles must be re-examined:
         // nothing else will tell the globe this feed has gone quiet.
         sweepAgedVehicles(Date.now());
-        state._dataManager?.refreshLayerStats?.();
+        state._panel?.invalidate();
       } finally {
         if (state._inFlight.get(feed.id)?.controller === controller) {
           state._inFlight.delete(feed.id);

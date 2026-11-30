@@ -7,6 +7,7 @@ import {
   recoveryMs,
 } from './motionModel.js';
 import { straightSegment } from './fixCurve.js';
+import { isStationClass } from './aircraftClass.js';
 import {
   norm180,
   distance,
@@ -15,9 +16,10 @@ import {
   copyInto,
   toDegrees,
   vec,
+  Vec3,
 } from '../geo/vector.js';
 import { fromRadians, toCartographicRadians } from '../geo/ellipsoid.js';
-import { horizonFrom, liftedForHorizon } from '../geo/horizon.js';
+import { horizonFrom, liftedForHorizonInto } from '../geo/horizon.js';
 import { createIconBook } from '../render/motion/iconBook.js';
 import { motionCourse, motionPosition } from '../render/motion/iconMotion.js';
 import {
@@ -34,12 +36,19 @@ import {
 } from './aircraftIcons.js';
 import { cockpitContactDotImage } from './cockpitContactDot.js';
 import { rotorFrame, rotorTurns } from './rotorFrames.js';
-import { aircraftViewRef, registerAircraftViews } from './aircraftViews.js';
+import {
+  aircraftViewQuadDiameterM,
+  aircraftViewRef,
+  registerAircraftViews,
+} from './aircraftViews.js';
+import { cssMetersPerPixel, iconDrawnPx } from './iconTrueSize.js';
 import { aircraftRecedeSpec } from './aircraftRecession.js';
 import { TIMELINE_UNSEEN_MS } from '../time/timelineFixes.js';
 
 /** Raster size of the cockpit contact pip (cockpitContactDot.js draws 16 px). */
 const COCKPIT_DOT_PX = 16;
+/** The lifted point a horizon test judges, rewritten per contact per frame. */
+const _horizonScratch = new Vec3();
 /** Fleet glyphs keep the established close-range 3× scale. */
 /** A contact icon's size before its scale, CSS px. */
 const FLEET_ICON_SIZE_PX = 20;
@@ -49,12 +58,44 @@ const NORMAL_SCALE_BY_DISTANCE = Object.freeze({
   far: 8000000,
   farValue: 0.5,
 });
+/**
+ * Class-proportional symbolic distance curves used when the renderer supports
+ * `iconTrueSize`. Larger airframes read bigger than small aircraft and airport
+ * service vehicles, while staying small enough that perspective true
+ * size overtakes cleanly before the 3D handoff.
+ */
+const classScaleCurve = (nearValue) =>
+  Object.freeze({ near: 1000, nearValue, far: 8000000, farValue: 0.5 });
+const CLASS_SCALE_BY_DISTANCE = Object.freeze({
+  quadjet: classScaleCurve(2.0),
+  widebody: classScaleCurve(1.95),
+  airliner: classScaleCurve(1.7),
+  turboprop: classScaleCurve(1.55),
+  bizjet: classScaleCurve(1.4),
+  uav: classScaleCurve(1.4),
+  fastjet: classScaleCurve(1.4),
+  glider: classScaleCurve(1.35),
+  helicopter: classScaleCurve(1.35),
+  light: classScaleCurve(1.25),
+  vehicle: classScaleCurve(0.9),
+  station: classScaleCurve(1.05),
+});
 const COCKPIT_SCALE_BY_DISTANCE = Object.freeze({
   near: 1000,
   nearValue: 1.15,
   far: 8000000,
   farValue: 0.65,
 });
+
+/** Whether an RGBA tuple is effectively pure white (matching untinted PBR models). */
+function isWhiteRgb(color) {
+  return (
+    Array.isArray(color) &&
+    color[0] > 0.95 &&
+    color[1] > 0.95 &&
+    color[2] > 0.95
+  );
+}
 
 let cockpitDot = null;
 /**
@@ -156,6 +197,8 @@ export function createContactIcons(drawSet = null, { capabilities } = {}) {
     has: (id) => book.has(id),
     /** The drawn ids, in the order first drawn. */
     ids: () => book.ids(),
+    /** The drawn ids as one kept array, for per-frame readers (`iconBook.idList`). */
+    idList: () => book.idList(),
     item: (id) => book.item(id),
     /**
      * Until when (epoch ms on the display clock) an id's motion holds:
@@ -165,10 +208,7 @@ export function createContactIcons(drawSet = null, { capabilities } = {}) {
     /** The ids whose motion ran out by `t`, to plan afresh. */
     due: (t) => book.due(t),
     /** Where an id is drawn at `t` (into `result` when given), or null. */
-    position(id, t, result) {
-      const p = book.position(id, t);
-      return p && result ? copyInto(p, result) : p;
-    },
+    position: (id, t, result) => book.position(id, t, result),
     course: (id, t) => book.course(id, t),
     shown: (id) => book.item(id)?.show !== false && !unseen.has(id),
     focus: (id) => book.focus(id),
@@ -446,7 +486,8 @@ function fixedDelay(ms) {
  * @param {() => boolean} [options.followsClock] True while the layer follows
  *   the world clock: contacts draw at the world's time (`state.now()`, the
  *   scene's time) with no delay.
- * @param {number} [options.staleAlpha] A contact's alpha after a missed update.
+ * @param {number} [options.staleAlpha] A contact's alpha after a missed update,
+ *   or while its record's `positionUnconfirmed` is set.
  * @param {number} options.courseMaxDps The fleet's course slew cap.
  * @param {number} options.cockpitContactSizePx Cockpit far-contact pip size.
  * @param {(icao24: string) => boolean} [options.holdsPlan] True while something
@@ -489,6 +530,8 @@ export function createAircraftIcons({
   /** Whether the renderer draws icons along their course from the aircraft
    *  view sheet (`aircraftViews.js`), set when the draw set is made. */
   let views = false;
+  /** Whether the renderer supports smooth-max true-size handoffs (`iconTrueSize`). */
+  let trueSize = false;
   /**
    * Airborne helicopters drawn as their glyph, whose rotor turns: the rotor
    * frame each was last drawn at, and the frame it was last judged at
@@ -581,6 +624,7 @@ export function createAircraftIcons({
     switchPx = _imageSwitchPx(viewer);
     const capabilities = rendererOf(viewer)?.capabilities ?? null;
     views = registerAircraftViews(drawOf(viewer), capabilities, resolveAsset);
+    trueSize = capabilities?.has?.('iconTrueSize') === true;
     state._icons = createContactIcons(set, { capabilities });
     return set.id;
   }
@@ -591,6 +635,7 @@ export function createAircraftIcons({
     state._icons = null;
     liveSet = null;
     views = false;
+    trueSize = false;
     rotors.clear();
     planFrom.clear();
     easeEnds.clear();
@@ -646,7 +691,10 @@ export function createAircraftIcons({
    * when drawn below it). No camera, no horizon.
    */
   function _aboveHorizon(position, occluder) {
-    return !occluder || occluder.isPointVisible(liftedForHorizon(position));
+    return (
+      !occluder ||
+      occluder.isPointVisible(liftedForHorizonInto(position, _horizonScratch))
+    );
   }
 
   /**
@@ -1039,7 +1087,10 @@ export function createAircraftIcons({
     const icons = state._icons;
     const viewer = state._viewer;
     const query = viewer ? findQuery(viewer) : null;
-    const eye = viewer ? findCamera(viewer)?.pose()?.position : null;
+    const pose = viewer ? findCamera(viewer)?.pose() : null;
+    const eye = pose?.position ?? null;
+    const viewportHeight =
+      Number(rendererOf(viewer)?.canvas?.clientHeight) || 0;
     let active = 0;
     let fading = 0;
     for (const id of icons.ids()) {
@@ -1054,14 +1105,23 @@ export function createAircraftIcons({
         item.scaleByDistance,
         cameraDistance,
       );
-      const half = (item.scale ?? 1) * distanceScale * 0.5;
+      const factor = (item.scale ?? 1) * distanceScale;
+      let widthPx = item.size[0] * factor;
+      let heightPx = item.size[1] * factor;
+      if (item.trueSizeM > 0 && viewportHeight > 0) {
+        const mpp = cssMetersPerPixel(pose, position, viewportHeight);
+        if (mpp > 0) {
+          widthPx = iconDrawnPx(widthPx, item.trueSizeM, mpp);
+          heightPx = iconDrawnPx(heightPx, item.trueSizeM, mpp);
+        }
+      }
       const focus = advanceSpriteFocus(item.meta, {
         screenPosition: query?.project(position) ?? null,
         cameraDistance,
         nowMs,
         target,
-        spriteHalfWidthPx: item.size[0] * half,
-        spriteHalfHeightPx: item.size[1] * half,
+        spriteHalfWidthPx: widthPx * 0.5,
+        spriteHalfHeightPx: heightPx * 0.5,
       });
       if (focus.active || focus.transitioning) active++;
       if (focus.transitioning) fading++;
@@ -1096,6 +1156,9 @@ export function createAircraftIcons({
     const kind = rendering._iconKind(icao24, info?.klass);
     const size = [FLEET_ICON_SIZE_PX, FLEET_ICON_SIZE_PX];
     const view = views ? aircraftViewRef(kind, frame) : null;
+    const trueSizeM = trueSize
+      ? aircraftViewQuadDiameterM(kind, rendering._modelSpec?.(info))
+      : 0;
     return {
       image: view ?? aircraftIcon(kind, FLEET_ICON_PX, frame),
       imageLod: view
@@ -1104,8 +1167,29 @@ export function createAircraftIcons({
       pickProxy: view ? { size } : undefined,
       size,
       scale: rendering._fleetBillboardScale(icao24),
-      scaleByDistance: NORMAL_SCALE_BY_DISTANCE,
+      scaleByDistance: trueSize
+        ? (CLASS_SCALE_BY_DISTANCE[kind] ?? NORMAL_SCALE_BY_DISTANCE)
+        : NORMAL_SCALE_BY_DISTANCE,
+      ...(trueSizeM > 0 ? { trueSizeM } : {}),
     };
+  }
+
+  /**
+   * Whether a contact's tinted sprite (e.g. military amber or vehicle orange)
+   * should blend smoothly toward white PBR shading as perspective true size
+   * takes over before the untinted 3D model appears. Emergency red and IR
+   * boost stay untouched because the 3D model wears that tint too.
+   */
+  function _fleetTintToModel(
+    icao24,
+    info = state.records.data.get(icao24),
+    spriteColor = rgba(parts.rendering._fleetBillboardColor(icao24, info)),
+    trueSizeM = _fleetLook(icao24, info).trueSizeM ?? 0,
+  ) {
+    if (!trueSize || !(trueSizeM > 0) || state._irBoost) return false;
+    if (!Array.isArray(spriteColor) || isWhiteRgb(spriteColor)) return false;
+    const modelColor = rgba(parts.rendering._modelColor?.(icao24));
+    return isWhiteRgb(modelColor);
   }
 
   /**
@@ -1183,7 +1267,7 @@ export function createAircraftIcons({
     const heliFrame = _rotorFrameOf(icao24, info, Date.now());
     // A ground station's mast stands upright; every other glyph turns
     // along its course.
-    const station = info?.klass === 'station';
+    const station = isStationClass(info?.klass);
     const cockpitDot =
       state._cockpitContactMode &&
       !tracked &&
@@ -1198,17 +1282,31 @@ export function createAircraftIcons({
           scaleByDistance: COCKPIT_SCALE_BY_DISTANCE,
           color: rgba(rendering._cockpitContactColor(icao24, info)),
           rotationMode: 'screen',
+          ...(trueSize ? { trueSizeM: 0, tintToModel: false } : {}),
         }
       : {
           ..._fleetLook(icao24, info, heliFrame),
           color: rgba(rendering._fleetBillboardColor(icao24, info)),
           rotationMode: 'course',
         };
+    if (!cockpitDot && trueSize) {
+      look.trueSizeM = look.trueSizeM ?? 0;
+      look.tintToModel = _fleetTintToModel(
+        icao24,
+        info,
+        look.color,
+        look.trueSizeM,
+      );
+    }
     if (!cockpitDot && station) {
       look.rotationMode = 'screen';
       look.rotation = 0;
     }
-    look.alpha = state.records.missingPolls.get(icao24) ? staleAlpha : 1;
+    // Faded after a missed update, and while its position is in doubt.
+    look.alpha =
+      state.records.missingPolls.get(icao24) || info?.positionUnconfirmed
+        ? staleAlpha
+        : 1;
     icons.update(icao24, look);
     // An airborne helicopter drawn as its glyph turns its rotor.
     const frame = cockpitDot ? undefined : heliFrame;
@@ -1300,6 +1398,7 @@ export function createAircraftIcons({
     _focusIcons,
     _applyIconPresentation,
     _fleetLook,
+    _fleetTintToModel,
     _turnRotors,
     _rotorsTurning,
     _rotorDrawnAtMs,

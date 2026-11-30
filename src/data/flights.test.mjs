@@ -118,6 +118,8 @@ test('flights analyst record: full record maps every contract field', () => {
     aircraftClass: 'airliner',
     typeCode: 'B738',
     category: 'A3',
+    transmitter: false,
+    stationType: null,
     originCountry: 'United States',
     operator: 'Southwest Airlines',
     squawk: null,
@@ -2762,4 +2764,31 @@ test('display floor: two contacts on the same cell get their own outputs', () =>
     'a shared scratch would hand both contacts the same object',
   );
   assert.ok(Math.abs(_floorCarto(a).height - _floorCarto(b).height) < 0.05);
+});
+
+test('destroying the layer empties the result array detection last read', () => {
+  seedLabelContact({ callsign: 'KEEP1', registration: 'N1KP' });
+  const list = flightsLayer.getDetectableObjects({ maxCount: 50 });
+  assert.ok(list.length > 0, 'the contact was collected');
+  const previousDocument = globalThis.document;
+  globalThis.document ??= new EventTarget();
+  const { log } = console;
+  console.log = () => {};
+  try {
+    flightsLayer.destroy({ camera: { positionCartographic: null }, scene: {} });
+  } finally {
+    console.log = log;
+    if (previousDocument === undefined) delete globalThis.document;
+  }
+  assert.equal(list.length, 0, 'no contact stays reachable through it');
+});
+
+test('flights analyst record: a position in doubt is marked, and only then', () => {
+  const plain = mapAnalystRecord('a1b2c3', FULL_INFO);
+  assert.equal(Object.hasOwn(plain, 'positionUnconfirmed'), false);
+  const doubt = mapAnalystRecord('a1b2c3', {
+    ...FULL_INFO,
+    positionUnconfirmed: true,
+  });
+  assert.equal(doubt.positionUnconfirmed, true);
 });

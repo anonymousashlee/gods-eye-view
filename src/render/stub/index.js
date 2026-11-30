@@ -27,7 +27,6 @@ import { isViewRef, viewLayout } from '../../data/viewSheet.js';
 import { createStubCamera } from './camera.js';
 import { motionPosition } from '../motion/iconMotion.js';
 import { computeViewRectangle } from './viewRectangle.js';
-import { loadVectorStyle } from '../vectorBase/index.js';
 import {
   add,
   dot,
@@ -1649,6 +1648,10 @@ export function createStubRenderer(options = {}) {
   let globeVisible = true;
 
   function addImagery(spec, index) {
+    if (spec.image !== undefined && spec.kind !== 'single-image')
+      throw new TypeError('image is supported for single-image imagery only');
+    if (spec.image !== undefined && spec.url)
+      throw new TypeError('single-image takes url or image, not both');
     if (
       !capabilities.has('imageHooks') &&
       (spec.tileTransform || spec.admit || spec.kind === 'canvas')
@@ -1691,6 +1694,8 @@ export function createStubRenderer(options = {}) {
       remove() {
         const i = imageryLayers.indexOf(layer);
         if (i >= 0) imageryLayers.splice(i, 1);
+        creditOff?.();
+        creditOff = null;
         sceneFrameLayers.delete(layer);
         frameFlushes.delete(layer);
         requestRender('imagery');
@@ -1770,6 +1775,8 @@ export function createStubRenderer(options = {}) {
         requestRender('imagery');
       };
     }
+    // The layer's credit is owed while the layer is on (the credits port).
+    let creditOff = spec.credit ? credits.addStatic(spec.credit) : null;
     if (index === undefined) imageryLayers.push(layer);
     else imageryLayers.splice(index, 0, layer);
     log('globe', 'imagery.add', [spec, index]);
@@ -1803,15 +1810,24 @@ export function createStubRenderer(options = {}) {
         settled: false,
       });
       if (destroyed) return superseded();
-      // The style is loaded, as a renderer drawing it loads it, so one that
-      // fails changes nothing; the stub paints none of it.
+      // The style document is fetched, as a renderer drawing it would, so
+      // one that fails changes nothing; the stub paints none of it.
       if (base.vector) {
         const load = new AbortController();
         baseLoad = load;
         try {
-          await loadVectorStyle(base.vector.styleUrl, undefined, {
+          const response = await fetch(base.vector.styleUrl, {
             signal: load.signal,
           });
+          if (!response.ok)
+            throw new Error(`The style answered ${response.status}`);
+          const style = await response.json();
+          if (
+            style?.version !== 8 ||
+            !Array.isArray(style.layers) ||
+            typeof style.sources !== 'object'
+          )
+            throw new TypeError('The document is not a MapLibre style');
         } catch (error) {
           if (!current()) return superseded();
           throw error;

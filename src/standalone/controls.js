@@ -1,4 +1,5 @@
 import { createApplicationControls } from '../app/controls.js';
+import { applicationServices } from '../services/application.js';
 import { getStandaloneCatalog } from './catalog.js';
 import { homeCountryView } from '../homeCountry.js';
 export function createStandaloneControls(options) {
@@ -13,6 +14,7 @@ export function createStandaloneControls(options) {
       'satellites',
       'earthquakes',
     ],
+    spotWeatherService: applicationServices.weather,
     ...options,
   });
 }
