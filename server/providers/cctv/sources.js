@@ -4221,6 +4221,53 @@ export function loadSutraSourcesFromCatalog({
   return cameras;
 }
 
+// Only these upstream hosts may serve a frame for an Indian camera row, and
+// only on the exact path shape each provider uses. opencctv signs its frame
+// URL with a query string, so a query is permitted there (and nowhere else);
+// argosatlas frames are bare paths.
+const INDIA_SOURCE_POLICIES = Object.freeze({
+  'opencctv-windy': {
+    origin: 'https://opencctv.org',
+    filename: /^\/api\/feed\/windy-\d+$/,
+    allowSearch: true,
+    frameRefreshMs: 5 * 60 * 1000,
+  },
+  argosatlas: {
+    origin: 'https://argosatlas.com',
+    filename: /^\/api\/cam\/[0-9a-f]{16,64}\/image$/,
+    allowSearch: false,
+    frameRefreshMs: 10 * 60 * 1000,
+  },
+});
+
+function safeIndiaFrameUrl(value, policy) {
+  if (typeof value !== 'string' || !value) return '';
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return '';
+  }
+  if (url.protocol !== 'https:' || url.origin !== policy.origin) return '';
+  if (url.hash) return '';
+  if (!policy.filename.test(url.pathname)) return '';
+  if (url.search && !policy.allowSearch) return '';
+  return url.href;
+}
+
+// Only an approved demo/test provenance may surface as a clickable source URL;
+// authorized feeds stay private to the proxy (mirrors loadSutraSourcesFromCatalog).
+function safeIndiaSourceUrl(value) {
+  if (typeof value !== 'string' || !value) return '';
+  if (!/demo|test/i.test(value)) return '';
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
 export function loadIndiaSourcesFromCatalog({
   sourceRoot = process.cwd(),
 } = {}) {
@@ -4255,6 +4302,24 @@ export function loadIndiaSourcesFromCatalog({
           ? item.city
           : 'India';
     const cityId = typeof item.cityId === 'string' ? item.cityId : 'india';
+    const sourceKind =
+      typeof item.sourceKind === 'string' ? item.sourceKind : 'india-cctv';
+    const policy = INDIA_SOURCE_POLICIES[sourceKind];
+    let url = typeof item.url === 'string' ? item.url : '';
+    let snapshotUrl = typeof item.snapshotUrl === 'string' ? item.snapshotUrl : '';
+    if (policy) {
+      // A row that names a pinned provider must actually point at that
+      // provider's frame endpoint; anything else is dropped rather than
+      // proxied.
+      url = safeIndiaFrameUrl(url, policy);
+      snapshotUrl = safeIndiaFrameUrl(snapshotUrl || url, policy);
+      if (!url || !snapshotUrl) continue;
+    } else if (url || snapshotUrl) {
+      // No policy means no approved upstream: a frame URL on such a row is
+      // never proxied, and the row is dropped instead of silently loaded
+      // with a host we do not vouch for.
+      continue;
+    }
     cameras.push({
       id,
       name: String(item.name || id),
@@ -4270,10 +4335,22 @@ export function loadIndiaSourcesFromCatalog({
       mountHeightM:
         typeof item.mountHeightM === 'number' ? item.mountHeightM : 8,
       feedType: typeof item.feedType === 'string' ? item.feedType : 'image',
-      url: typeof item.url === 'string' ? item.url : '',
-      snapshotUrl: typeof item.snapshotUrl === 'string' ? item.snapshotUrl : '',
-      sourceKind:
-        typeof item.sourceKind === 'string' ? item.sourceKind : 'india-cctv',
+      url,
+      snapshotUrl,
+      sourceKind,
+      sourceUrl: safeIndiaSourceUrl(item.sourceUrl),
+      license: typeof item.license === 'string' ? item.license : '',
+      credit:
+        typeof item.credit === 'string' && item.credit
+          ? item.credit
+          : typeof item.provider === 'string'
+            ? item.provider
+            : '',
+      frameRefreshMs: policy
+        ? policy.frameRefreshMs
+        : typeof item.frameRefreshMs === 'number'
+          ? item.frameRefreshMs
+          : undefined,
       poseSource: 'curated',
     });
   }

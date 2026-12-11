@@ -615,6 +615,31 @@ const CCTV_IMAGE_USER_AGENT_BY_HOST = Object.freeze({
 });
 
 /**
+ * Hosts that refuse a frame request unless it carries a Referer pointing back
+ * at the page that lists the camera (opencctv.org answers 403
+ * `{"error":"Unauthorized. Visit opencctv.org to view cameras."}` without one,
+ * verified 2026-12-12). Keyed on exact hostname, same rule as the User-Agent
+ * map, so a look-alike host never inherits the header.
+ */
+const CCTV_IMAGE_REFERER_BY_HOST = Object.freeze({
+  'opencctv.org': 'https://opencctv.org/cameras/india',
+});
+
+/**
+ * Referer for one upstream frame request, or '' when the host needs none.
+ *
+ * @param {string} url
+ * @returns {string}
+ */
+export function cctvUpstreamReferer(url) {
+  try {
+    return CCTV_IMAGE_REFERER_BY_HOST[new URL(url).hostname] || '';
+  } catch {
+    return '';
+  }
+}
+
+/**
  * User-Agent for one upstream frame request.
  *
  * @param {string} url
@@ -876,10 +901,13 @@ export async function fetchCctvImageFromUpstream(
     );
   }, timeoutMs);
   try {
+    const headers = { 'User-Agent': cctvUpstreamUserAgent(url) };
+    const referer = cctvUpstreamReferer(url);
+    if (referer) headers.Referer = referer;
     const upstream = await fetchWithinHost(
       url,
       {
-        headers: { 'User-Agent': cctvUpstreamUserAgent(url) },
+        headers,
         signal: controller.signal,
       },
       fetchImpl,
