@@ -4801,5 +4801,7 @@
   "No camera feeds available.": "No camera feeds available.",
   "CAMERA WALL": "CAMERA WALL",
   "FRAME · NO IMAGE": "FRAME · NO IMAGE",
-  "OFFLINE": "OFFLINE"
+  "OFFLINE": "OFFLINE",
+  "LOCATION": "РОЗТАШУВАННЯ",
+  "APPROVED TEST FEED": "СХВАЛЕНИЙ ТЕСТОВИЙ ПОТІК"
 }

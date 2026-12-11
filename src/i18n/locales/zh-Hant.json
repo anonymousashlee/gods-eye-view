@@ -4486,5 +4486,7 @@
   "No camera feeds available.": "No camera feeds available.",
   "CAMERA WALL": "CAMERA WALL",
   "FRAME · NO IMAGE": "FRAME · NO IMAGE",
-  "OFFLINE": "OFFLINE"
+  "OFFLINE": "OFFLINE",
+  "LOCATION": "位置",
+  "APPROVED TEST FEED": "已批准的測試源"
 }

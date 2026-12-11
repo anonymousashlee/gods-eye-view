@@ -5011,5 +5011,7 @@
   "No camera feeds available.": "No camera feeds available.",
   "CAMERA WALL": "CAMERA WALL",
   "FRAME · NO IMAGE": "FRAME · NO IMAGE",
-  "OFFLINE": "OFFLINE"
+  "OFFLINE": "OFFLINE",
+  "LOCATION": "الموقع",
+  "APPROVED TEST FEED": "مصدر اختبار معتمد"
 }

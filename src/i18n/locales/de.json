@@ -4591,5 +4591,7 @@
   "No camera feeds available.": "No camera feeds available.",
   "CAMERA WALL": "CAMERA WALL",
   "FRAME · NO IMAGE": "FRAME · NO IMAGE",
-  "OFFLINE": "OFFLINE"
+  "OFFLINE": "OFFLINE",
+  "LOCATION": "STANDORT",
+  "APPROVED TEST FEED": "GEPRÜFTER TESTFEED"
 }
