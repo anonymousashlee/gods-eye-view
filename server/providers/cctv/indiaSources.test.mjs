@@ -9,6 +9,8 @@ import { loadIndiaSourcesFromCatalog } from './sources.js';
 const OPENCCTV_URL =
   'https://opencctv.org/api/feed/windy-1793880908?src=seo&t=1797019031&s=f7rju4';
 const ARGOS_URL = 'https://argosatlas.com/api/cam/4c677abce80f426c9d/image';
+const ARGOS_FRAME_URL =
+  'https://argosatlas.com/api/cam/1695d7849aa60f1aed/frame';
 
 function withCatalog(t, rows) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'india-cctv-'));
@@ -91,6 +93,32 @@ test('signed opencctv and bare argosatlas frames survive catalog loading', (t) =
   assert.equal(placeholderRow.poseSource, 'curated');
 });
 
+test('a stream cam frame path survives catalog loading', (t) => {
+  withCatalog(t, [
+    placeholder({
+      id: 'india-argos-chennai-ttk-hospital',
+      name: 'Chennai: Indira Nagar — T.T.K Hospital',
+      lat: 12.9926791,
+      lon: 80.2551819,
+      provider: 'ArgosAtlas',
+      url: ARGOS_FRAME_URL,
+      snapshotUrl: ARGOS_FRAME_URL,
+      sourceKind: 'argosatlas',
+      license: 'Aggregated live frames; upstream rights remain with the operator.',
+      credit: 'ArgosAtlas',
+    }),
+    placeholder(),
+  ]);
+
+  const cameras = loadIndiaSourcesFromCatalog({ sourceRoot: os.tmpdir() });
+  assert.deepEqual(
+    cameras.map((camera) => camera.id),
+    ['india-argos-chennai-ttk-hospital', 'india-delhi-1'],
+  );
+  assert.equal(cameras[0].url, ARGOS_FRAME_URL);
+  assert.equal(cameras[0].frameRefreshMs, 10 * 60 * 1000);
+});
+
 test('a frame row outside the pinned origin or path is dropped', (t) => {
   withCatalog(t, [
     placeholder({
@@ -121,6 +149,12 @@ test('a frame row outside the pinned origin or path is dropped', (t) => {
       id: 'india-argos-query',
       url: `${ARGOS_URL}?token=abc`,
       snapshotUrl: `${ARGOS_URL}?token=abc`,
+      sourceKind: 'argosatlas',
+    }),
+    placeholder({
+      id: 'india-argos-frame-path',
+      url: 'https://argosatlas.com/api/cam/1695d7849aa60f1aed/frame/admin',
+      snapshotUrl: 'https://argosatlas.com/api/cam/1695d7849aa60f1aed/frame/admin',
       sourceKind: 'argosatlas',
     }),
     placeholder({

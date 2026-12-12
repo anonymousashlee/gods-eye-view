@@ -4234,7 +4234,9 @@ const INDIA_SOURCE_POLICIES = Object.freeze({
   },
   argosatlas: {
     origin: 'https://argosatlas.com',
-    filename: /^\/api\/cam\/[0-9a-f]{16,64}\/image$/,
+    // /image serves still-image cams; /frame grabs one frame from stream cams.
+    // Both return a bare JPEG on the same pinned origin.
+    filename: /^\/api\/cam\/[0-9a-f]{16,64}\/(image|frame)$/,
     allowSearch: false,
     frameRefreshMs: 10 * 60 * 1000,
   },
