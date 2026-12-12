@@ -89,6 +89,7 @@ test('a click on the map opens the click-to-open providers there, without moving
     assert.deepEqual(opened[0].options, {
       providerIds: ['google'],
       frame: false,
+      fallback: true,
     });
   }
 });

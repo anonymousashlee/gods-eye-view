@@ -1168,6 +1168,102 @@ test('a provider’s openNearest (a line click) asks only that provider and leav
   assert.equal(viewer.flights.started, 0, 'the user picked the spot');
 });
 
+test('a general lookup that misses falls back to the switched-off source and lights it', async (t) => {
+  const lit = fakeProvider({
+    id: 'lit',
+    pickPrefix: 'lit:',
+    nearestImage: async () => null,
+  });
+  const dark = fakeProvider({
+    id: 'dark',
+    pickPrefix: 'drk:',
+    nearestImage: async () => 'dark-img',
+  });
+  const { layer } = await enabledLayer(t, [lit, dark]);
+  layer.attachViewerHost({});
+  const point = { lat: 38.58, lon: -121.49 };
+  assert.deepEqual(litProviders(layer), ['lit'], 'the first source starts lit');
+  assert.equal(await layer.openNearest(point, { fallback: true }), true);
+  assert.deepEqual(dark.calls.open, ['dark-img'], 'the dark source opened');
+  assert.deepEqual(litProviders(layer), ['dark'], 'the winner is lit now');
+  assert.equal(layer.getUIState().street.error, null, 'a hit reports nothing');
+});
+
+test("a switched-off source's failure is not this request's failure", async (t) => {
+  const lit = fakeProvider({
+    id: 'lit',
+    pickPrefix: 'lit:',
+    nearestImage: async () => null,
+  });
+  const dark = fakeProvider({
+    id: 'dark',
+    pickPrefix: 'drk:',
+    nearestImage: async () => {
+      throw new Error('dark is down');
+    },
+  });
+  const { layer } = await enabledLayer(t, [lit, dark]);
+  layer.attachViewerHost({});
+  const point = { lat: 38.58, lon: -121.49 };
+  assert.equal(await layer.openNearest(point, { fallback: true }), false);
+  const street = layer.getUIState().street;
+  // The lit source found nothing; the dark one's error was never asked for.
+  assert.equal(
+    street.error,
+    'No street-level imagery within 50 m of that point',
+  );
+  assert.equal(street.nearestOutcome, 'empty');
+  assert.deepEqual(dark.calls.open, []);
+});
+
+test('the same miss without fallback never asks the switched-off source', async (t) => {
+  let asked = 0;
+  const lit = fakeProvider({
+    id: 'lit',
+    pickPrefix: 'lit:',
+    nearestImage: async () => null,
+  });
+  const dark = fakeProvider({
+    id: 'dark',
+    pickPrefix: 'drk:',
+    nearestImage: async () => {
+      asked += 1;
+      return 'dark-img';
+    },
+  });
+  const { layer } = await enabledLayer(t, [lit, dark]);
+  layer.attachViewerHost({});
+  const point = { lat: 38.58, lon: -121.49 };
+  assert.equal(await layer.openNearest(point), false);
+  assert.equal(asked, 0, 'only the lit source was searched');
+  assert.match(layer.getUIState().street.error, /No street-level imagery/);
+});
+
+test('a stale scope with fallback opens the source that is lit now', async (t) => {
+  const stale = fakeProvider({
+    id: 'stale',
+    pickPrefix: 'stl:',
+    nearestImage: async () => 'stale-img',
+  });
+  const now = fakeProvider({
+    id: 'now',
+    pickPrefix: 'now:',
+    nearestImage: async () => 'now-img',
+  });
+  const { layer } = await enabledLayer(t, [stale, now]);
+  layer.attachViewerHost({});
+  // The user switched sources after OPEN named the scope.
+  layer.setProviderEnabled('now', true);
+  const point = { lat: 38.58, lon: -121.49 };
+  assert.equal(
+    await layer.openNearest(point, { providerIds: ['stale'], fallback: true }),
+    true,
+  );
+  assert.deepEqual(now.calls.open, ['now-img'], 'the lit source answered');
+  assert.deepEqual(stale.calls.open, [], 'the switched-off scope was not asked');
+  assert.deepEqual(litProviders(layer), ['now']);
+});
+
 test('KartaView through the core: its lines counted as streets', async (t) => {
   const kartaView = createKartaViewProvider({
     source: {

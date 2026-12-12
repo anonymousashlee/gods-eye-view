@@ -112,6 +112,8 @@ export class StreetLevelControls {
         providerIds: nearest.providerIds,
         frame: false,
         aim: 'screen-centre',
+        // OPEN promises imagery: any source may answer, not only the lit one.
+        fallback: true,
       });
     });
     this.listen(el.viewerClose, 'click', () => this.layer.closeViewer?.());

@@ -36,7 +36,7 @@ export function createGroundClick({ state, openNearest, isAvailable }) {
     if (!ground) return false;
     return openNearest(
       { lon: ground.lon, lat: ground.lat },
-      { providerIds, frame: false },
+      { providerIds, frame: false, fallback: true },
     );
   };
 }

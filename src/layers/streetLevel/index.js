@@ -735,7 +735,12 @@ export function createStreetLevelLayer({
      * - `replace: true` keeps an open photo (and EXPAND) up while it looks and
      *   closes it if nothing opens;
      * - `proceed()` is asked before a found photo loads or an empty lookup
-     *   reports; false retires the request and leaves the panel as it was.
+     *   reports; false retires the request and leaves the panel as it was;
+     * - `fallback: true` (a general request: OPEN, a click on the ground)
+     *   keeps looking in the providers it did not name — another lit source,
+     *   or one switched off — instead of reporting that there is no imagery
+     *   here while some other source has some. A request naming its own
+     *   providers (a line click, a voice command) stays with them.
      * Why nothing opened is in `street.nearestOutcome`: 'empty', 'sky' or
      * null (an error).
      */
@@ -750,6 +755,7 @@ export function createStreetLevelLayer({
         armed: useArmed = true,
         replace = false,
         proceed = null,
+        fallback = false,
       } = {},
     ) {
       if (callerSignal?.aborted) return false;
@@ -819,38 +825,68 @@ export function createStreetLevelLayer({
         typeof entry.instance.nearestImage === 'function' &&
         providerAvailable(entry);
       const entries = activeEntries().filter(asked);
-      for (const entry of entries) {
-        let imageId = null;
-        try {
-          imageId = await entry.instance.nearestImage(
-            { lat: view.lat, lon: view.lon },
-            radius === NEAREST_RADIUS_M
-              ? { signal }
-              : { signal, radiusM: radius },
-          );
-        } catch (error) {
+      // The general request's second chance: sources it did not name — lit
+      // but unasked, or switched off — searched only after the named ones miss.
+      const outside = fallback
+        ? [...state.providers.values()].filter(
+            (entry) =>
+              !entries.includes(entry) &&
+              (!providerIds || !providerIds.includes(entry.def.id)) &&
+              typeof entry.instance.nearestImage === 'function' &&
+              providerAvailable(entry),
+          )
+        : [];
+      let found = false;
+      /** One pass; a hit opens its photo, an empty list reports false. */
+      const scan = async (list, isFallback) => {
+        for (const entry of list) {
+          let imageId = null;
+          try {
+            imageId = await entry.instance.nearestImage(
+              { lat: view.lat, lon: view.lon },
+              radius === NEAREST_RADIUS_M
+                ? { signal }
+                : { signal, radiusM: radius },
+            );
+          } catch (error) {
+            if (callerSignal?.aborted) return retired();
+            // Overtaken: whatever replaced it owns the panel, errors included.
+            if (signal.aborted) return retired();
+            // One provider failing (no key, offline) must not hide the others.
+            // A source outside the request failing is not this request's
+            // failure: it was never asked for and reports nothing here.
+            if (!isFallback) lastError = error;
+            continue;
+          }
           if (callerSignal?.aborted) return retired();
-          // Overtaken: whatever replaced it owns the panel, errors included.
           if (signal.aborted) return retired();
-          // One provider failing (no key, offline) must not hide the others.
-          lastError = error;
-          continue;
+          if (!state.enabled) break;
+          // Its map left while it looked, or (named ones) switched off: next.
+          if (!imageId || !providerAvailable(entry)) continue;
+          if (!isFallback && !entry.on) continue;
+          if (proceed && proceed() !== true) return retired();
+          found = true;
+          // Cleared first: lighting the fallback source would otherwise abort
+          // this lookup (setProviderEnabled → sourceChanged → abortNearest).
+          nearestLookup = null;
+          callerSignal?.removeEventListener('abort', onCallerAbort);
+          // The hit is a source the request never lit: light it before it opens.
+          if (isFallback && !entry.on) setProviderEnabled(entry.def.id, true);
+          // A sequence playing in the replaced photo would step past this one.
+          if (replace && state.street.open) parts.viewerHost.stopPlayback();
+          // The caller's signal still counts while the viewer mounts and loads.
+          return openImage(entry.def.id, imageId, {
+            frame,
+            signal: callerSignal,
+          });
         }
-        if (callerSignal?.aborted) return retired();
-        if (signal.aborted) return retired();
-        if (!state.enabled) break;
-        // Switched off, or its map left, while it looked: try the next.
-        if (!imageId || !entry.on || !providerAvailable(entry)) continue;
-        if (proceed && proceed() !== true) return retired();
-        nearestLookup = null;
-        callerSignal?.removeEventListener('abort', onCallerAbort);
-        // A sequence playing in the replaced photo would step past this one.
-        if (replace && state.street.open) parts.viewerHost.stopPlayback();
-        // The caller's signal still counts while the viewer mounts and loads.
-        return openImage(entry.def.id, imageId, {
-          frame,
-          signal: callerSignal,
-        });
+        return false;
+      };
+      const opened = await scan(entries, false);
+      if (found) return opened;
+      if (fallback && state.enabled) {
+        const openedOutside = await scan(outside, true);
+        if (found) return openedOutside;
       }
       callerSignal?.removeEventListener('abort', onCallerAbort);
       // Replaced while it looked: the panel is the newer lookup's.
@@ -860,7 +896,8 @@ export function createStreetLevelLayer({
       nearestLookup = null;
       closeReplaced();
       // Switched off while it looked: nothing to open, nothing to report.
-      const stillOn = entries.some(
+      // The outside sources count too — searched and silent means report.
+      const stillOn = [...entries, ...outside].some(
         (entry) => entry.on && providerAvailable(entry),
       );
       // A provider's own refusal is English data that the panel translates;

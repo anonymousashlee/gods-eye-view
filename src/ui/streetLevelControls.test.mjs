@@ -800,7 +800,12 @@ test('OPEN STREET VIEW opens the nearest panorama at the view centre without mov
     assert.deepEqual(asked, [
       [
         undefined,
-        { providerIds: ['google'], frame: false, aim: 'screen-centre' },
+        {
+          providerIds: ['google'],
+          frame: false,
+          aim: 'screen-centre',
+          fallback: true,
+        },
       ],
     ]);
     // Too high to mean a street: disabled, and a click does nothing.
