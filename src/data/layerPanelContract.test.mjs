@@ -47,6 +47,15 @@ function offlineFetch(url) {
     return Response.json({ rows: [], records: [], fetchedAt: Date.now() });
   if (/usgs/.test(text))
     return Response.json({ type: 'FeatureCollection', features: [] });
+  // Each feed's own snapshot shape. A bare `[]` is malformed to the OpenSky
+  // and readsb parsers and to the GNSS proxy, and a rejected snapshot enters
+  // a retry whose countdown repaints its row every second — so "up and empty"
+  // has to be an empty answer in the shape the feed expects.
+  if (/\/api\/flights(?:\?|$)/.test(text))
+    return Response.json({ states: [] });
+  if (/\/api\/military(?:\?|$)/.test(text)) return Response.json({ ac: [] });
+  if (/\/api\/gnss-integrity(?:\?|$)/.test(text))
+    return Response.json({ rows: [], ageMs: 0, fetchedAt: Date.now() });
   return Response.json([]);
 }
 

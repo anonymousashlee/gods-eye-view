@@ -1,3 +1,102 @@
+# Test run error log — 2026-12-13 (actual failures, root cause, fix)
+
+Captured by running the project's own suite: `node scripts/run-unit-tests.mjs`
+(17,447 tests). Everything below is a real observed failure; the `console.*`
+inventory further down this file is a static source inventory, not run output.
+
+## Environment requirement (root cause of 46 failures)
+
+`package.json` engines require `>=24.14.0 <25 || >=26 <27`. The default `node`
+on PATH is **v22.23.5 (unsupported)**; allocation budgets in
+`scripts/run-unit-tests.mjs` are calibrated on Node 24/26 only
+(`isCalibratedAllocationRuntime`). Supported binaries on this machine:
+
+- `/Users/ashleesharma/.local/node/node-v24.22.3-darwin-arm64/bin/node` (v24.22.3)
+- `/Users/ashleesharma/tools/node-v26.13.1-darwin-arm64/bin/node` (v26.13.1)
+
+## Error 1 — 46 failures under unsupported Node 22 (environmental, no code change)
+
+Node 22 run (`/tmp/gods_test_out.txt`): `# tests 17447, # pass 17392, # fail 4,
+# cancelled 42, # skipped 9` → 4 + 42 = **46**.
+
+Breakdown of the 46 `not ok` entries:
+
+| failureType | count | error |
+|---|---|---|
+| `cancelledByParent` | 42 | `Promise resolution is still pending but the event loop has already resolved` |
+| `testCodeFailure` | 4 | `AssertionError` (all in `src/data/windDecoder.test.mjs`, lines 291, 330, 358, 603 — worker decode tests) |
+
+By file (6 files, sums to 46):
+
+| file | failures |
+|---|---|
+| `src/data/cctvVegvesen.test.mjs` | 19 |
+| `src/tooling/osmFeaturesRoute.test.mjs` | 8 |
+| `server/providers/news/keyed.test.mjs` | 8 |
+| `src/tooling/buildRailPathsCli.test.mjs` | 6 |
+| `src/data/windDecoder.test.mjs` | 4 |
+| `src/tools/places.test.mjs` | 1 |
+
+**Root cause:** wrong Node major — the suite runs only on supported runtimes.
+**Fix:** run with the Node 24 binary. Under Node 24 all six files pass and the
+windDecoder worker assertions pass; no source change was needed for these 46.
+
+## Error 2 — 1 genuine test failure, fixed (panel contract fixture)
+
+`src/data/layerPanelContract.test.mjs` → *"every registered layer keeps the
+layer panel interface"* (pre-fix Node 24 run: `tests 17447, pass 17437, fail 1`).
+
+**Root cause:** the `offlineFetch` test double returned a bare `[]` for
+`/api/flights`, `/api/military` and `/api/gnss-integrity`. That shape is
+malformed to the OpenSky parser (expects `states`), the readsb parser (expects
+`ac`) and the GNSS proxy (expects `rows`/`ageMs`), so each snapshot was
+rejected, entered a retry whose countdown repaints its row every second, and
+the row JSON changed between assertions.
+
+**Fix (the only source change):** 9 lines in the fixture return each feed's
+own empty payload shape — `/api/flights` → `{states: []}`, `/api/military` →
+`{ac: []}`, `/api/gnss-integrity` → `{rows: [], ageMs: 0, fetchedAt: ...}`.
+
+**Verified:** 3/3 sequential single-file runs pass; full Node 24 suite
+`tests 17447, pass 17438, fail 0, cancelled 0` (`/tmp/gods_full_dbg.txt`).
+
+## Invalidated runs (do not re-cite as project errors)
+
+- `/tmp/gods_full_final.txt` (`fail 1`: `src/devCctv.test.mjs:90`) — that run
+  was SIGTERMed by a 1800 s shell timeout (978 cancelled); the `launch()`
+  subprocess was killed, leaving `error.stdout` empty. The file passes
+  standalone: `tests 4, pass 4, fail 0`.
+- The 8× concurrent stress runs are **not** the project's test condition:
+  `scripts/run-unit-tests.mjs:74` uses `--test-concurrency=1` (files run
+  sequentially, one process each).
+- `[Data] cctv init error: Error: missing key` and `Failed to load local-dams:
+  Error: feature.geometry is required.` are intentional logs from **passing**
+  tests.
+
+## Build
+
+`npm run build` succeeds (exit 0, chunk-size warning only, ~8 min).
+
+## Final verification (full suite, Node 24, `scripts/run-unit-tests.mjs`)
+
+`tests 17452, pass 17441, fail 2, cancelled 0` (`/tmp/gods_full_v2.txt`).
+
+The 2 reported failures were artifacts of running `npm run build` concurrently
+with the suite (CPU contention between two vite builds), **not** real errors —
+both pass when run alone with nothing else competing:
+
+- `src/render/cesium/draw.test.mjs` → `pass 156, fail 0` standalone
+  (the failing assert took 2297 ms under load vs 1 ms clean)
+- `src/tooling/viteBuild.test.mjs` → `pass 9, fail 0` standalone
+
+**Net result: 0 real test errors remaining.** All original errors are fixed or
+explained above; the only source change is the `offlineFetch` fixture fix in
+`src/data/layerPanelContract.test.mjs`.
+
+---
+
+# Static console.* source inventory (pre-existing)
+
 ## src/annotations/drawTool.js
 - 511:      console.warn(`[draw] ${actionId} failed`, error);
 
